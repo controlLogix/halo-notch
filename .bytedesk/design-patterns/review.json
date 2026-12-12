@@ -1,0 +1,102 @@
+{
+  "reviewer": "Claude Opus 5.5 for controlLogix, 2026-12-12",
+  "sourceDigest": "fa02187734d1fc9a890b3c746cfb305913fd5431512e23253ae1f9737dbad87e",
+  "rules": {
+    "DP001": {
+      "status": "pass",
+      "rationale": "Architecture recorded in docs/architecture.md and project.json from the 2026-12-12 interview: single target, src/features, src/screens, src/components; alternatives and constraints listed.",
+      "evidence": [
+        "docs/architecture.md",
+        "Package.swift"
+      ]
+    },
+    "DP002": {
+      "status": "pass",
+      "rationale": "Each feature folder owns one store or service with a narrow API; screens call stores, components take inputs only (ClipPreview, NotchPanelTemplate, KeyHint have no store references). Known coupling: screens and ClipRow/ShelfTile reach stores through .shared (HALO-SGL-001), tracked as a next slice.",
+      "evidence": [
+        "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
+        "Sources/Halo/src/components/organisms/ClipPreview/ClipPreview.swift",
+        "Sources/Halo/src/screens/NotchRootView.swift"
+      ]
+    },
+    "DP003": {
+      "status": "pass",
+      "rationale": "Outside effects are bounded: extension HTTP requests use a timeout (default 120 s), shell actions are killed after their timeout (default 180 s), local AI CLIs have a deadline, 1 MiB reply cap and cancellation, API requests time out at 120 s with no automatic retry or provider fallback. Covered by testTimeout and testCancellationCleansUp.",
+      "evidence": [
+        "Sources/Halo/src/features/Extensions/Extensions.swift",
+        "Sources/Halo/src/features/Ask/Assistant.swift",
+        "Tests/HaloTests/AssistantTests.swift"
+      ]
+    },
+    "DP004": {
+      "status": "pass",
+      "rationale": "Local API binds 127.0.0.1, requires the bearer token from a 0600 file, and refuses Origin headers; API-installed extensions start disabled. Secrets live only in the Keychain. Shell input goes through HALO_* env vars, templates expand once (testTemplatesOnlyExpandOnce), concealed/transient pasteboard types and password-manager apps are skipped (testClipboardMarkers), and CLI sign-in errors are sanitized.",
+      "evidence": [
+        "Sources/Halo/src/features/API/LocalAPIServer.swift",
+        "Sources/Halo/src/features/Support/Support.swift",
+        "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
+        "Tests/HaloTests/AssistantTests.swift"
+      ]
+    },
+    "DP005": {
+      "status": "pass",
+      "rationale": "swift test: 12 tests, 0 failures on 2026-12-12 (Ask requests/responses, local clients, timeout, cancellation, loopback open, clipboard markers, template expansion, NotchShape geometry, colour parsing). Not yet covered: HTTPRequest parsing edge cases and clipboard dedupe (next slice). UI checked by demo-mode capture of all four tabs.",
+      "evidence": [
+        "Tests/HaloTests/AssistantTests.swift",
+        "Tests/HaloTests/ComponentTests.swift"
+      ]
+    },
+    "DP006": {
+      "status": "pass",
+      "rationale": "Failures surface as notch toasts, orange result text in Extensions and Ask, and extension load errors in Settings; docs/solution-review.md lists recovery steps. Measurable targets are recorded (150 ms panel open, 1 s clipboard capture, 200 ms API reply) but not measured automatically yet.",
+      "evidence": [
+        "docs/architecture.md",
+        "docs/solution-review.md",
+        "Sources/Halo/src/screens/ExtensionsView.swift"
+      ]
+    },
+    "DP007": {
+      "status": "pass",
+      "rationale": "No third-party dependencies, so no lockfile is needed; Package.swift declares the target and test target, toolchain versions are in project.json, and the app bundle carries CFBundleShortVersionString 0.1.0. scripts/bundle.sh builds the release app from a clean clone.",
+      "evidence": [
+        "Package.swift",
+        "Resources/Info.plist",
+        "scripts/bundle.sh"
+      ]
+    },
+    "DP008": {
+      "status": "pass",
+      "rationale": "This change moves files only; Codable models for clipboard.json, shelf.json, extension manifests and the /v1 API routes are unchanged, so existing data and scripts keep working. docs/api.md documents the contract.",
+      "evidence": [
+        "docs/api.md",
+        "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
+        "Sources/Halo/src/features/Extensions/Extensions.swift"
+      ]
+    },
+    "DP009": {
+      "status": "pass",
+      "rationale": "Screens handle empty states (clipboard, shelf, extensions, Ask), loading (Ask progress and notch indicator, extension action spinners), failure (orange errors, missing key guidance) and cancellation (Ask Stop). Tab buttons carry accessibility labels and the selected trait; header buttons are labelled. Host privileges are explicit: Accessibility for paste, Keychain for secrets, loopback listener.",
+      "evidence": [
+        "Sources/Halo/src/screens/AskView.swift",
+        "Sources/Halo/src/screens/ClipboardView.swift",
+        "Sources/Halo/src/components/molecules/HeaderIconButton/HeaderIconButton.swift"
+      ]
+    },
+    "DP010": {
+      "status": "not-applicable",
+      "reason": "Halo is a macOS desktop app; it has no CODESYS or PLC code.",
+      "rationale": "",
+      "evidence": []
+    },
+    "DP011": {
+      "status": "pass",
+      "rationale": "Reusable views live in Sources/Halo/src/components: atoms HaloGlass, GlassGroup, GlassButtonStyle, NotchShape, KeyCap; molecules KeyHint, HeaderIconButton; organism ClipPreview; template NotchPanelTemplate. None imports a store or a higher tier. Store-bound, single-screen rows (ClipRow, ShelfTile, ExtensionDetail) stay with their screens under the atomization rule. Focused tests cover NotchShape; other components are presentation-only and were checked by demo capture.",
+      "evidence": [
+        "Sources/Halo/src/components/atoms/NotchShape/NotchShape.swift",
+        "Sources/Halo/src/components/templates/NotchPanelTemplate/NotchPanelTemplate.swift",
+        "Tests/HaloTests/ComponentTests.swift"
+      ]
+    }
+  },
+  "findings": []
+}

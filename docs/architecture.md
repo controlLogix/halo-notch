@@ -1,0 +1,52 @@
+# Architecture decision record
+
+Status: accepted, 2026-12-12. Brownfield: records the structure Halo already had, plus the
+folder layout adopted with the design-pattern rules in `.bytedesk/design-patterns/`.
+
+## Context
+Halo is a single-user macOS menu bar app. It runs locally, has no server, and stores its data
+in `~/Library/Application Support/Halo`. Outside effects: the pasteboard, the screenshot
+folder, the Keychain, `screencapture`, extension HTTP calls and shell commands, local AI CLIs,
+provider APIs, and a loopback HTTP API for scripts.
+
+## Decision
+- **One executable Swift package target** (`Halo`), tools 5.10 in Swift 5 mode, macOS 14+.
+  Tests reach it with `@testable import Halo`.
+- **Layout inside the target:** `App/` is the composition root; `src/features/<Area>/` holds
+  state, services and adapters; `src/screens/` holds one SwiftUI screen per tab plus Settings;
+  `src/components/{atoms,molecules,organisms,templates}/` holds reusable views that take inputs
+  and never touch stores. Dependencies point screens → features + components, and components
+  only downward.
+- **State:** each area has one `ObservableObject` store reached through `shared`; SwiftUI
+  screens observe it.
+
+## Alternatives considered
+- Core library target plus a thin app target: a firmer boundary and tests without the app
+  entry point, at the cost of `public` access control and more `Package.swift` work. Not worth
+  it at about 3k lines; revisit if a second front end (CLI, widget extension) needs the core.
+- Keeping `Views/` plus top-level feature folders: simpler, but conflicts with the component
+  rule (DP011) and leaves the Ask code in a different layout from the rest.
+
+## Constraints
+- Liquid Glass only behind `#available(macOS 26, *)` with the material fallback.
+- Secrets only in the Keychain; shell actions receive input through `HALO_*` env vars.
+- Extensions installed over the API start disabled. The API accepts loopback only, needs the
+  bearer token and refuses requests with an `Origin` header.
+- Public repository: no personal data, captures only from `--demo`.
+
+## Quality targets (not measured automatically yet)
+- The panel opens within 150 ms of hovering the notch (hover timer: 120 ms).
+- A copy appears in clipboard history within 1 s (the pasteboard is polled every 0.4 s).
+- The local API answers within 200 ms for routes that don't run an extension action.
+
+## Verification
+`swift build`, `swift test`, `scripts/bundle.sh`, then
+`build/Halo.app/Contents/MacOS/Halo --demo --open --tab <clipboard|shelf|ask|extensions>`
+for a visual check. `node .bytedesk/design-patterns/check.mjs check --root .` checks the
+pattern registry and review records.
+
+## Next slices
+1. Unit tests for `HTTPRequest` parsing and clipboard dedupe.
+2. Pass store actions into `ClipRow` and `ShelfTile` as closures so they can move into
+   `components/` as organisms.
+3. A timing probe for the three quality targets in demo mode.

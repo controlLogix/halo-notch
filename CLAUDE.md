@@ -28,3 +28,9 @@ Native macOS notch utility. Swift Package (no Xcode project), SwiftUI views insi
 - Extensions installed over the API start disabled. Keep that.
 - Liquid Glass only behind `#available(macOS 26, *)`, with the material fallback (`haloGlass` helper).
 - SourceKit shows "Cannot find X in scope" across files in this package; ignore it, trust `swift build`.
+
+<!-- design-patterns-context:start -->
+## Enterprise design pattern rules
+
+Follow `.claude/rules/design-patterns.md`. Read `.context/design-patterns.md` and `.context/design-patterns-diagrams.md` before pattern or architecture work. Update the registry and diagrams in the same change as affected code or documentation.
+<!-- design-patterns-context:end -->

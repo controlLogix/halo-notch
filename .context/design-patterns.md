@@ -1,0 +1,212 @@
+# Design pattern context
+
+This registry records how, where, and why approved Dofactory and Enterprise Integration Patterns are used in this repository. Keep historical entries and transition their status rather than deleting them.
+
+<!-- design-patterns-registry:v1 -->
+```json
+{
+  "schemaVersion": "1.0.0",
+  "lastReviewed": "2026-12-12",
+  "entries": [
+    {
+      "id": "HALO-OBS-001",
+      "pattern": "Observer",
+      "catalog": "dofactory",
+      "source": "https://www.dofactory.com/net/observer-design-pattern",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "Each store is an ObservableObject with @Published state; SwiftUI screens subscribe with @ObservedObject or @EnvironmentObject and redraw on change.",
+      "why": "Keeps screens free of manual refresh code; the clipboard poller, folder watchers and API all change state the same way.",
+      "tradeoffs": "Any @Published change redraws every observing screen; fine at this size, but large histories need care (lazy stacks are used).",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
+          "symbol": "ClipboardStore"
+        },
+        {
+          "path": "Sources/Halo/src/features/Notch/NotchController.swift",
+          "symbol": "NotchState"
+        },
+        {
+          "path": "Sources/Halo/src/features/Ask/Assistant.swift",
+          "symbol": "AskSession"
+        }
+      ],
+      "verificationEvidence": [
+        "Sources/Halo/src/screens/ClipboardView.swift",
+        "Tests/HaloTests/AssistantTests.swift"
+      ]
+    },
+    {
+      "id": "HALO-SGL-001",
+      "pattern": "Singleton",
+      "catalog": "dofactory",
+      "source": "https://www.dofactory.com/net/singleton-design-pattern",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "Stores and controllers expose one process-wide instance through `static let shared`.",
+      "why": "One menu bar process owns one pasteboard, one panel, one listener; screens, the API and hotkeys all reach the same state.",
+      "tradeoffs": "Hidden coupling and harder isolation in tests; screens reaching `.shared` is why ClipRow and ShelfTile stay in screens/ for now (see docs/architecture.md next slices).",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
+          "symbol": "ClipboardStore.shared"
+        },
+        {
+          "path": "Sources/Halo/src/features/Notch/NotchController.swift",
+          "symbol": "NotchController.shared"
+        },
+        {
+          "path": "Sources/Halo/src/features/Extensions/Extensions.swift",
+          "symbol": "ExtensionManager.shared"
+        },
+        {
+          "path": "Sources/Halo/src/features/API/LocalAPIServer.swift",
+          "symbol": "LocalAPIServer.shared"
+        }
+      ],
+      "verificationEvidence": [
+        "Sources/Halo/App/HaloApp.swift"
+      ]
+    },
+    {
+      "id": "HALO-CMD-001",
+      "pattern": "Command",
+      "catalog": "dofactory",
+      "source": "https://www.dofactory.com/net/command-design-pattern",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "Extension actions are JSON command objects (ExtAction with a RunSpec); ActionRunner executes them by type (http, shell, open, copy, notify) with input, clipboard and secrets substituted once.",
+      "why": "Lets users add actions without code and lets the UI, hotkeys and the API run the same action.",
+      "tradeoffs": "Manifests are programs: shell actions run as the user, so API-installed extensions start disabled and secrets stay in the Keychain.",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/Extensions/Extensions.swift",
+          "symbol": "ExtAction"
+        },
+        {
+          "path": "Sources/Halo/src/features/Extensions/Extensions.swift",
+          "symbol": "ActionRunner.run"
+        }
+      ],
+      "verificationEvidence": [
+        "Tests/HaloTests/AssistantTests.swift",
+        "Extensions/claude.json"
+      ]
+    },
+    {
+      "id": "HALO-STR-001",
+      "pattern": "Strategy",
+      "catalog": "dofactory",
+      "source": "https://www.dofactory.com/net/strategy-design-pattern",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "The Assistant enum (claude, grok, codex) supplies the provider-specific executable lookup, local CLI invocation and API request; AskSession picks one at run time.",
+      "why": "One Ask screen and session serve three providers and two routes without branching in the UI.",
+      "tradeoffs": "Adding a provider means touching every switch in the enum; acceptable for three, reconsider at many.",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/Ask/Assistant.swift",
+          "symbol": "Assistant"
+        },
+        {
+          "path": "Sources/Halo/src/features/Ask/Assistant.swift",
+          "symbol": "AskSession.submit"
+        }
+      ],
+      "verificationEvidence": [
+        "Tests/HaloTests/AssistantTests.swift"
+      ]
+    },
+    {
+      "id": "HALO-FAC-001",
+      "pattern": "Facade",
+      "catalog": "dofactory",
+      "source": "https://www.dofactory.com/net/facade-design-pattern",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "Keychain wraps the Security framework's SecItem calls behind get/set for the app.halo.secrets service.",
+      "why": "Callers never build SecItem dictionaries; all secrets go through one place.",
+      "tradeoffs": "Only generic-password items are supported, which is all Halo needs.",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/Support/Support.swift",
+          "symbol": "Keychain"
+        }
+      ],
+      "verificationEvidence": [
+        "Sources/Halo/src/features/Extensions/Extensions.swift"
+      ]
+    },
+    {
+      "id": "HALO-PCN-001",
+      "pattern": "Polling Consumer",
+      "catalog": "eip",
+      "source": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/PollingConsumer.html",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "ClipboardStore polls NSPasteboard.changeCount every 0.4 s and imports new items.",
+      "why": "macOS has no pasteboard change notification.",
+      "tradeoffs": "Constant small wakeups; worst-case 0.4 s latency, inside the 1 s target.",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
+          "symbol": "ClipboardStore.poll"
+        }
+      ],
+      "verificationEvidence": [
+        "Sources/Halo/src/features/Clipboard/ClipboardStore.swift"
+      ]
+    },
+    {
+      "id": "HALO-EDC-001",
+      "pattern": "Event-Driven Consumer",
+      "catalog": "eip",
+      "source": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "DispatchSource file-system sources watch the screenshot folder and the Extensions folder and reload on write, rename or delete.",
+      "why": "Picks up new captures and edited manifests without polling.",
+      "tradeoffs": "Directory-level events only; a large folder is rescanned on each event.",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/Shelf/ShelfStore.swift",
+          "symbol": "ShelfStore"
+        },
+        {
+          "path": "Sources/Halo/src/features/Extensions/Extensions.swift",
+          "symbol": "ExtensionManager"
+        }
+      ],
+      "verificationEvidence": [
+        "Sources/Halo/src/features/Shelf/ShelfStore.swift"
+      ]
+    },
+    {
+      "id": "HALO-CHA-001",
+      "pattern": "Channel Adapter",
+      "catalog": "eip",
+      "source": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html",
+      "referenceDepth": "full-public-reference",
+      "status": "observed",
+      "how": "LocalAPIServer adapts loopback HTTP requests (NWListener) into calls on the stores: clipboard, shelf, notify, open, extensions.",
+      "why": "Scripts, Claude Code hooks and Codex can drive Halo without linking to it.",
+      "tradeoffs": "It is a trust boundary: bearer token, loopback-only endpoint and Origin refusal guard it; the token reads history and runs enabled actions.",
+      "locations": [
+        {
+          "path": "Sources/Halo/src/features/API/LocalAPIServer.swift",
+          "symbol": "LocalAPIServer.handle"
+        },
+        {
+          "path": "Sources/Halo/src/features/API/LocalAPIServer.swift",
+          "symbol": "HTTPRequest"
+        }
+      ],
+      "verificationEvidence": [
+        "docs/api.md",
+        "scripts/halo"
+      ]
+    }
+  ]
+}
+```

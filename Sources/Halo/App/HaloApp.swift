@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkeys = [
             HotKey(keyCode: UInt32(kVK_ANSI_V), modifiers: mods, id: 1) { NotchController.shared.toggle(tab: .clipboard) },
             HotKey(keyCode: UInt32(kVK_ANSI_S), modifiers: mods, id: 2) { NotchController.shared.toggle(tab: .shelf) },
+            HotKey(keyCode: UInt32(kVK_ANSI_J), modifiers: mods, id: 4) { NotchController.shared.toggle(tab: .ask) },
             HotKey(keyCode: UInt32(kVK_ANSI_E), modifiers: mods, id: 3) { NotchController.shared.toggle(tab: .extensions) },
         ]
 
@@ -54,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(item("Clipboard", "v") { NotchController.shared.expand(tab: .clipboard, viaKeyboard: true) })
         menu.addItem(item("Shelf", "s") { NotchController.shared.expand(tab: .shelf, viaKeyboard: true) })
+        menu.addItem(item("Ask", "j") { NotchController.shared.expand(tab: .ask, viaKeyboard: true) })
         menu.addItem(item("Extensions", "e") { NotchController.shared.expand(tab: .extensions, viaKeyboard: true) })
         menu.addItem(.separator())
         menu.addItem(item("Settings…", ",") { SettingsWindow.show() })
