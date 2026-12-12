@@ -1,10 +1,10 @@
 # Handover — Halo (notch app)
 
-State as of 2026-12-12. Start a new Claude Code session with `~/Dev/notch-app` as the project folder;
+State as of 2026-12-12. Start a new Claude Code session with `~/GitHub/halo-notch` as the project folder;
 `CLAUDE.md` there carries the working rules.
 
 ## What exists
-- **Repo:** `~/Dev/notch-app` locally, public at `github.com/controlLogix/halo-notch` (MIT).
+- **Repo:** `~/GitHub/halo-notch` locally, public at `github.com/controlLogix/halo-notch` (MIT).
 - **Installed:** `~/Applications/Halo.app` (ad-hoc signed, menu bar icon, no Dock icon). Data in
   `~/Library/Application Support/Halo/` (clipboard.json, ClipboardImages/, shelf.json, Extensions/,
   api-token).
