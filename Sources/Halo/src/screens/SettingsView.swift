@@ -43,6 +43,14 @@ struct SettingsView: View {
             List(SettingsTab.allCases, selection: Binding(get: { sel.tab }, set: { if let v = $0 { sel.tab = v } })) { t in
                 Label(t.rawValue, systemImage: t.icon).padding(.vertical, 4).tag(t)
             }
+            .safeAreaInset(edge: .top) {
+                HStack(spacing: 6) {
+                    Image(nsImage: HaloMark.artwork).resizable().frame(width: 44, height: 44)
+                        .accessibilityHidden(true)
+                    Text("Halo").font(HaloDesign.title)
+                    Spacer()
+                }.padding(.horizontal, 10).padding(.vertical, 6)
+            }
             .navigationSplitViewColumnWidth(172)
         } detail: {
             ScrollView {

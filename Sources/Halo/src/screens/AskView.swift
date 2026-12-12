@@ -161,19 +161,12 @@ struct AskView: View {
                                     }
                                 }
                             } else {
-                                ZStack {
-                                    Circle().fill(.mint.opacity(0.18)).blur(radius: 12)
-                                    ForEach(0..<6) { i in
-                                        Ellipse()
-                                            .stroke(AngularGradient(colors: [.mint, .cyan, .indigo, .mint], center: .center),
-                                                    lineWidth: 1.3)
-                                            .frame(width: 74, height: 46)
-                                            .rotationEffect(.degrees(Double(i) * 30))
-                                    }
-                                    Image(systemName: "sparkles").font(.system(size: 19, weight: .medium))
-                                }.frame(width: 78, height: 78).accessibilityHidden(true)
+                                HaloMark().fill(HaloDesign.spectrum)
+                                    .frame(width: 68, height: 68)
+                                    .shadow(color: HaloDesign.blue.opacity(0.46), radius: 10)
+                                    .accessibilityHidden(true)
                                 Text("Ask \(name)")
-                                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                                    .font(HaloDesign.title)
                                 Text(session.route == .device ? (ready ? "Runs on this Mac using Apple Intelligence." : "Enable Apple Intelligence in System Settings to use this model.") : session.useAPI ? "Uses your API key. Usage may incur charges." : "Uses your installed client. Prompts may go to the cloud.")
                                     .font(.system(size: 11)).foregroundStyle(.secondary)
                             }

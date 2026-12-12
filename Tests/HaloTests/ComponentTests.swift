@@ -3,6 +3,18 @@ import SwiftUI
 @testable import Halo
 
 final class ComponentTests: XCTestCase {
+    func testEclipseAtMenuAndDisplaySizes() {
+        for size in [16, 18, 24, 68, 256] {
+            let unit = CGFloat(size) / 24
+            let path = HaloMark().path(in: CGRect(x: 0, y: 0, width: size, height: size))
+            XCTAssertTrue(path.contains(CGPoint(x: 12 * unit, y: 2 * unit)))
+            XCTAssertFalse(path.contains(CGPoint(x: 8 * unit, y: 2 * unit)))
+            XCTAssertFalse(path.contains(CGPoint(x: 12 * unit, y: 12 * unit)))
+            XCTAssertTrue(path.contains(CGPoint(x: 12 * unit, y: 22 * unit)))
+        }
+        XCTAssertTrue(HaloMark.menuImage().isTemplate)
+    }
+
     func testNotchShapeStaysInsideItsRect() {
         let rect = CGRect(x: 0, y: 0, width: 200, height: 32)
         let path = NotchShape(topRadius: 6, bottomRadius: 12).path(in: rect)

@@ -96,11 +96,11 @@ struct ExpandedView: View {
     var body: some View {
         let size = NotchController.expandedSize
         let accent: Color = switch state.tab {
-        case .clipboard: Color(red: 0.42, green: 0.77, blue: 1)
-        case .shelf: Color(red: 1, green: 0.69, blue: 0.39)
-        case .ask: .mint
-        case .actions: .pink
-        case .extensions: Color(red: 0.75, green: 0.64, blue: 1)
+        case .clipboard: HaloDesign.Accent.clipboard
+        case .shelf: HaloDesign.Accent.shelf
+        case .ask: HaloDesign.Accent.ask
+        case .actions: HaloDesign.Accent.actions
+        case .extensions: HaloDesign.Accent.extensions
         }
         NotchPanelTemplate(size: size, accent: accent, notchSize: state.hasNotch ? state.notchSize : nil) {
             header

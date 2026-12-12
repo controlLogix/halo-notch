@@ -1,4 +1,8 @@
+<img src="Resources/Brand/Eclipse.png" alt="Halo Eclipse" width="104">
+
 # Halo
+
+[Design system and logo assets](docs/design/README.md) · [Identity studies](docs/design/identity-studies.png)
 
 **A free, open-source notch utility for macOS.** Hover over the notch (or press a shortcut) and it opens
 into a panel with your clipboard, recent captures, a file shelf, custom actions and Ask for Claude, Grok, Codex or Apple Intelligence.

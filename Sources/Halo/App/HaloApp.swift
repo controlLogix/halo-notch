@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import SwiftUI
 
 @main
 @MainActor
@@ -16,10 +17,22 @@ enum HaloMain {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var guide: NSWindow?
     private var statusItem: NSStatusItem!
     private var hotkeys: [HotKey] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if CommandLine.arguments.contains("--design") {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: DesignGuideView()))
+            window.title = "Halo Design"
+            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            guide = window
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
         Pref.registerDefaults()
         if Demo.on { DemoMode.prepare() }
         _ = ClipboardStore.shared
@@ -58,10 +71,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        guide != nil
+    }
+
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "capsule.portrait.tophalf.filled", accessibilityDescription: "Halo")
-            ?? NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "Halo")
+        statusItem.button?.image = HaloMark.menuImage()
         let menu = NSMenu()
         menu.addItem(item("Clipboard", "v") { NotchController.shared.expand(tab: .clipboard, viaKeyboard: true) })
         menu.addItem(item("Shelf", "s") { NotchController.shared.expand(tab: .shelf, viaKeyboard: true) })

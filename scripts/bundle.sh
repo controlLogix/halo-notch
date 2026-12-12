@@ -6,12 +6,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift build -c release
+scripts/icon.zsh
 BIN="$(swift build -c release --show-bin-path)/Halo"
 APP="build/Halo.app"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/DefaultExtensions"
 cp "$BIN" "$APP/Contents/MacOS/Halo"
+cp build/Halo.icns "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Extensions/*.json "$APP/Contents/Resources/DefaultExtensions/"
 codesign --force --deep --sign - "$APP"

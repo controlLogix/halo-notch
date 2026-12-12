@@ -1,6 +1,6 @@
 {
-  "reviewer": "Codex, 2026-12-12. Reviewed Ask screen capture and provider routing for 0.3.0.",
-  "sourceDigest": "847600d227f8c6192e60099b8b5115f2b0b88d302e77429cd8f186d642a8c5ac",
+  "reviewer": "Codex, 2026-12-12. Reviewed Eclipse identity and SwiftUI design guide for 0.3.1.",
+  "sourceDigest": "d938c8f4d5b83a9658716947c83e0a85930c1f777f4d9eed1c5441ea5c546484",
   "rules": {
     "DP001": {
       "status": "pass",
@@ -47,7 +47,7 @@
     },
     "DP005": {
       "status": "pass",
-      "rationale": "24 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks.",
+      "rationale": "25 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks. Reviewed the app icon representations, menu template geometry, demo Ask and Settings captures and isolated design guide.",
       "evidence": [
         "Tests/HaloTests/AssistantTests.swift",
         "Tests/HaloTests/ComponentTests.swift",
@@ -55,7 +55,9 @@
         "docs/screenshots/actions.png",
         "docs/screenshots/editor.png",
         "Tests/HaloTests/ScreenContextTests.swift",
-        "docs/screenshots/screen-ask.png"
+        "docs/screenshots/screen-ask.png",
+        "docs/design/guide.png",
+        "docs/screenshots/ask.png"
       ]
     },
     "DP006": {
@@ -69,11 +71,13 @@
     },
     "DP007": {
       "status": "pass",
-      "rationale": "No third-party dependencies, so no lockfile is needed; Package.swift declares the target and test target, toolchain versions are in project.json, and the app bundle carries CFBundleShortVersionString 0.3.0. scripts/bundle.sh builds the release app from a clean clone.",
+      "rationale": "No third-party dependencies, so no lockfile is needed; Package.swift declares the target and test target, toolchain versions are in project.json, and the app bundle carries CFBundleShortVersionString 0.3.1. scripts/bundle.sh builds the release app from a clean clone. The release script compiles the transparent master into an ICNS with sips and iconutil before signing.",
       "evidence": [
         "Package.swift",
         "Resources/Info.plist",
-        "scripts/bundle.sh"
+        "scripts/bundle.sh",
+        "scripts/icon.zsh",
+        "Resources/Brand/Eclipse.png"
       ]
     },
     "DP008": {
@@ -89,14 +93,15 @@
     },
     "DP009": {
       "status": "pass",
-      "rationale": "Screens handle empty states (clipboard, shelf, extensions, Ask), loading (Ask progress and notch indicator, extension action spinners), failure (orange errors, missing key guidance) and cancellation (Ask Stop). Tab buttons carry accessibility labels and the selected trait; header buttons are labelled. Host privileges are explicit: Accessibility for paste, Keychain for secrets, loopback listener. The custom frame respects contrast and transparency preferences. The new editor exposes named controls, empty states and failure guidance. Camera errors offer a retry and a settings link when denied. Ask shows a zoomable preview, source, removal button and route-specific OCR or JPEG disclosure. Capture errors include permission guidance.",
+      "rationale": "Screens handle empty states (clipboard, shelf, extensions, Ask), loading (Ask progress and notch indicator, extension action spinners), failure (orange errors, missing key guidance) and cancellation (Ask Stop). Tab buttons carry accessibility labels and the selected trait; header buttons are labelled. Host privileges are explicit: Accessibility for paste, Keychain for secrets, loopback listener. The custom frame respects contrast and transparency preferences. The new editor exposes named controls, empty states and failure guidance. Camera errors offer a retry and a settings link when denied. Ask shows a zoomable preview, source, removal button and route-specific OCR or JPEG disclosure. Capture errors include permission guidance. The monochrome template preserves the Halo label. Button presses respect Reduce Motion. VoiceOver and alternate display settings need manual review.",
       "evidence": [
         "Sources/Halo/src/screens/AskView.swift",
         "Sources/Halo/src/screens/ClipboardView.swift",
         "Sources/Halo/src/components/molecules/HeaderIconButton/HeaderIconButton.swift",
         "Sources/Halo/src/screens/CameraWindow.swift",
         "Sources/Halo/src/screens/ActionsView.swift",
-        "Sources/Halo/src/features/Ask/ScreenContext.swift"
+        "Sources/Halo/src/features/Ask/ScreenContext.swift",
+        "Sources/Halo/src/components/atoms/GlassButtonStyle/GlassButtonStyle.swift"
       ]
     },
     "DP010": {
@@ -107,11 +112,15 @@
     },
     "DP011": {
       "status": "pass",
-      "rationale": "Reusable views live in Sources/Halo/src/components: atoms HaloGlass, GlassGroup, GlassButtonStyle, NotchShape, KeyCap; molecules KeyHint, HeaderIconButton; organism ClipPreview; template NotchPanelTemplate. None imports a store or a higher tier. Store-bound, single-screen rows (ClipRow, ShelfTile, ExtensionDetail) stay with their screens under the atomization rule. Focused tests cover NotchShape; other components are presentation-only and were checked by demo capture.",
+      "rationale": "Reusable views live in Sources/Halo/src/components: atoms HaloGlass, GlassGroup, GlassButtonStyle, NotchShape, KeyCap; molecules KeyHint, HeaderIconButton; organism ClipPreview; template NotchPanelTemplate. None imports a store or a higher tier. Store-bound, single-screen rows (ClipRow, ShelfTile, ExtensionDetail) stay with their screens under the atomization rule. Focused tests cover NotchShape; other components are presentation-only and were checked by demo capture. HaloMark supplies the app identity and HaloDesign shares presentation values. DesignGuideView owns its samples without starting feature services.",
       "evidence": [
         "Sources/Halo/src/components/atoms/NotchShape/NotchShape.swift",
         "Sources/Halo/src/components/templates/NotchPanelTemplate/NotchPanelTemplate.swift",
-        "Tests/HaloTests/ComponentTests.swift"
+        "Tests/HaloTests/ComponentTests.swift",
+        "Sources/Halo/src/components/atoms/HaloMark/HaloMark.swift",
+        "Sources/Halo/src/components/atoms/HaloDesign/HaloDesign.swift",
+        "Sources/Halo/src/screens/DesignGuideView.swift",
+        "docs/design/README.md"
       ]
     }
   },

@@ -23,10 +23,10 @@ extension View {
 
     /// Card surface used by rows and tiles; `selected` draws the tab accent outline.
     func haloCard(selected: Bool = false) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: HaloDesign.cardRadius, style: .continuous)
         return self.background(.white.opacity(0.055), in: shape)
             .background(.tint.opacity(selected ? 0.16 : 0), in: shape)
             .overlay(shape.strokeBorder(.tint.opacity(selected ? 0.48 : 0), lineWidth: 1))
-            .animation(.easeOut(duration: 0.14), value: selected)
+            .animation(HaloDesign.selection, value: selected)
     }
 }

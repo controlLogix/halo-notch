@@ -13,8 +13,8 @@ struct NotchPanelTemplate<Header: View, Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = NotchShape(topRadius: 10, bottomRadius: 38)
-        VStack(spacing: 14) {
+        let shape = NotchShape(topRadius: 10, bottomRadius: HaloDesign.panelRadius)
+        VStack(spacing: HaloDesign.panelGap) {
             header
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -26,10 +26,10 @@ struct NotchPanelTemplate<Header: View, Content: View>: View {
         .background {
             ZStack {
                 if opaque || contrast == .increased {
-                    shape.fill(Color(white: 0.065))
+                    shape.fill(HaloDesign.opaqueInk)
                 } else {
                     shape.fill(.ultraThinMaterial)
-                    shape.fill(Color(red: 0.025, green: 0.035, blue: 0.07).opacity(0.68))
+                    shape.fill(HaloDesign.ink.opacity(0.68))
                     shape.fill(RadialGradient(colors: [accent.opacity(0.30), .clear],
                                               center: .bottomLeading, startRadius: 0, endRadius: 440))
                     shape.fill(RadialGradient(colors: [.indigo.opacity(0.35), .clear],
