@@ -1,6 +1,6 @@
 {
-  "reviewer": "Codex, 2026-12-12. Reviewed Eclipse identity and SwiftUI design guide for 0.3.1.",
-  "sourceDigest": "d938c8f4d5b83a9658716947c83e0a85930c1f777f4d9eed1c5441ea5c546484",
+  "reviewer": "Codex, 2026-12-12. Reviewed Ribbon identity and SwiftUI design guide for 0.3.2.",
+  "sourceDigest": "04e38e8c394a601d6dedae1b9e373c12aa265ce4f2adb64416a1b2b4dd11f446",
   "rules": {
     "DP001": {
       "status": "pass",
@@ -47,7 +47,7 @@
     },
     "DP005": {
       "status": "pass",
-      "rationale": "25 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks. Reviewed the app icon representations, menu template geometry, demo Ask and Settings captures and isolated design guide.",
+      "rationale": "25 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks. Reviewed the app icon representations, Ribbon stem and band geometry, demo Ask and Settings captures and isolated design guide.",
       "evidence": [
         "Tests/HaloTests/AssistantTests.swift",
         "Tests/HaloTests/ComponentTests.swift",
@@ -71,13 +71,13 @@
     },
     "DP007": {
       "status": "pass",
-      "rationale": "No third-party dependencies, so no lockfile is needed; Package.swift declares the target and test target, toolchain versions are in project.json, and the app bundle carries CFBundleShortVersionString 0.3.1. scripts/bundle.sh builds the release app from a clean clone. The release script compiles the transparent master into an ICNS with sips and iconutil before signing.",
+      "rationale": "No third-party dependencies, so no lockfile is needed; Package.swift declares the target and test target, toolchain versions are in project.json, and the app bundle carries CFBundleShortVersionString 0.3.2. scripts/bundle.sh builds the release app from a clean clone. The release script compiles the transparent master into an ICNS with sips and iconutil before signing.",
       "evidence": [
         "Package.swift",
         "Resources/Info.plist",
         "scripts/bundle.sh",
         "scripts/icon.zsh",
-        "Resources/Brand/Eclipse.png"
+        "Resources/Brand/Ribbon.png"
       ]
     },
     "DP008": {

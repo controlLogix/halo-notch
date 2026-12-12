@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Shared visual decisions. Update docs/design alongside changes to these values.
 enum HaloDesign {
-    static let cyan = Color(red: 0.14, green: 0.94, blue: 1)
+    static let periwinkle = Color(red: 0.57, green: 0.58, blue: 1)
     static let blue = Color(red: 0.25, green: 0.46, blue: 1)
-    static let violet = Color(red: 0.79, green: 0.38, blue: 1)
-    static let spectrum = LinearGradient(colors: [cyan, blue, violet], startPoint: .leading, endPoint: .trailing)
+    static let violet = Color(red: 0.93, green: 0.48, blue: 1)
+    static let spectrum = LinearGradient(colors: [blue, periwinkle, violet], startPoint: .leading, endPoint: .trailing)
     static let ink = Color(red: 0.025, green: 0.035, blue: 0.07)
     static let opaqueInk = Color(white: 0.065)
 

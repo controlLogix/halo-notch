@@ -3,14 +3,16 @@ import SwiftUI
 @testable import Halo
 
 final class ComponentTests: XCTestCase {
-    func testEclipseAtMenuAndDisplaySizes() {
+    func testRibbonAtMenuAndDisplaySizes() {
         for size in [16, 18, 24, 68, 256] {
             let unit = CGFloat(size) / 24
             let path = HaloMark().path(in: CGRect(x: 0, y: 0, width: size, height: size))
-            XCTAssertTrue(path.contains(CGPoint(x: 12 * unit, y: 2 * unit)))
-            XCTAssertFalse(path.contains(CGPoint(x: 8 * unit, y: 2 * unit)))
-            XCTAssertFalse(path.contains(CGPoint(x: 12 * unit, y: 12 * unit)))
-            XCTAssertTrue(path.contains(CGPoint(x: 12 * unit, y: 22 * unit)))
+            for (x, y) in [(5, 4), (19, 4), (12, 12), (5, 20), (19, 20)] {
+                XCTAssertTrue(path.contains(CGPoint(x: CGFloat(x) * unit, y: CGFloat(y) * unit)))
+            }
+            for y in [3, 21] {
+                XCTAssertFalse(path.contains(CGPoint(x: 12 * unit, y: CGFloat(y) * unit)))
+            }
         }
         XCTAssertTrue(HaloMark.menuImage().isTemplate)
     }

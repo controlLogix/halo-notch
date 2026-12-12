@@ -12,7 +12,7 @@ for points in 16 32 128 256 512; do
     suffix=""
     if (( scale == 2 )); then suffix="@2x"; fi
     pixels=$((points * scale))
-    sips -z "$pixels" "$pixels" Resources/Brand/Eclipse.png --out "$icons/icon_${points}x${points}${suffix}.png" >/dev/null
+    sips -z "$pixels" "$pixels" Resources/Brand/Ribbon.png --out "$icons/icon_${points}x${points}${suffix}.png" >/dev/null
   done
 done
 iconutil -c icns "$icons" -o build/Halo.icns

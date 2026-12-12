@@ -1,4 +1,4 @@
-<img src="Resources/Brand/Eclipse.png" alt="Halo Eclipse" width="104">
+<img src="Resources/Brand/Ribbon.png" alt="Halo Ribbon" width="104">
 
 # Halo
 
