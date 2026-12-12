@@ -113,3 +113,28 @@ test("API accepts only authorized loopback traffic without Origin", async (t) =>
     { cmd: "POST /v1/open", body: { tab: "ask" } },
   );
 });
+test("client environments exclude unrelated tokens and protected clips", () => {
+  const {
+    childEnvironment,
+    protectedFormats,
+  } = require("../src/features/clients.cjs");
+  assert.deepEqual(
+    childEnvironment({
+      Path: "test",
+      ANTHROPIC_API_KEY: "fixture",
+      OPENAI_API_KEY: "fixture",
+      GH_TOKEN: "fixture",
+      NODE_OPTIONS: "fixture",
+      UNRELATED: "fixture",
+    }),
+    { Path: "test" },
+  );
+  assert.equal(protectedFormats(["text/plain"]), false);
+  assert.equal(
+    protectedFormats([
+      "text/plain",
+      "ExcludeClipboardContentFromMonitorProcessing",
+    ]),
+    true,
+  );
+});

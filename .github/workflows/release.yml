@@ -115,8 +115,38 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  publish:
+  inspect:
     needs: [verify, mac, desktop]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: bash scripts/scan-source.sh
+      - working-directory: Desktop
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/audit/input
+          merge-multiple: true
+      - name: Inspect release archives before granting publication access
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/audit"
+          mkdir -p "$root/source" "$root/released"
+          git archive HEAD Desktop Resources Extensions LICENSE | tar -xf - -C "$root/source"
+          (cd "$root/input" && sha256sum Halo-* > SHA256SUMS)
+          bash scripts/check-packages.sh
+
+  publish:
+    needs: [inspect]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

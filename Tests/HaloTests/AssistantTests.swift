@@ -5,6 +5,27 @@ import XCTest
 final class AssistantTests: XCTestCase {
     let prompt = "--help\n'$(echo unexpected)' {{clipboard}} {{secret:KEY}} 🦉"
 
+    @MainActor func testTokenCopyIsConcealed() {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        ClipboardStore.copyConcealed("fixture", to: board)
+        XCTAssertEqual(board.string(forType: .string), "fixture")
+        XCTAssertFalse(ClipboardStore.permitsImport(board.types ?? []))
+    }
+
+    func testShellEnvironmentDoesNotInheritKeys() {
+        let env = ActionRunner.shellEnvironment(["HOME": "/tmp", "OPENAI_API_KEY": "fixture",
+                                                 "ANTHROPIC_AUTH_TOKEN": "fixture", "OTHER": "fixture"])
+        XCTAssertEqual(Set(env.keys), ["HOME", "PATH"])
+    }
+
+    func testExtensionNames() {
+        XCTAssertTrue(ExtensionManager.validID("note-v2.1"))
+        for invalid in ["", "../data", "a/b", ".hidden", "two words", "name\n"] {
+            XCTAssertFalse(ExtensionManager.validID(invalid))
+        }
+    }
+
     func testTemplatesOnlyExpandOnce() {
         XCTAssertEqual(ActionRunner.expand("{{input}} / {{clipboard}} / {{secret:KEY}}", input: prompt,
                                           clipboard: "{{secret:KEY}}", secrets: ["KEY": "test"]),

@@ -205,16 +205,13 @@ struct APISettings: View {
                 Text(revealed ? LocalAPIServer.shared.token : String(repeating: "•", count: 24)).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                 Button(revealed ? "Hide" : "Show") { revealed.toggle() }
                 Button("Copy") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(LocalAPIServer.shared.token, forType: .string)
+                    ClipboardStore.copyConcealed(LocalAPIServer.shared.token, to: .general)
                 }
             }
             Text("Token file: \(Paths.apiTokenFile.path)").font(.caption).foregroundStyle(.secondary)
             Section("Example") {
                 Text(#"""
-                curl -s -X POST http://127.0.0.1:\#(port)/v1/notify \
-                  -H "Authorization: Bearer $(cat ~/Library/Application\ Support/Halo/api-token)" \
-                  -d '{"title":"Build finished","body":"All tests passed","icon":"checkmark.seal"}'
+                HALO_PORT=\#(port) scripts/halo notify "Build finished" "All tests passed"
                 """#).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
             }
         }

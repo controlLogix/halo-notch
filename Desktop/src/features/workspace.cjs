@@ -9,7 +9,15 @@ const {
 } = require("electron");
 const fs = require("node:fs"),
   path = require("node:path");
-const { ask, providers, http, expand, execute } = require("./clients.cjs");
+const {
+  childEnvironment,
+  protectedFormats,
+  ask,
+  providers,
+  http,
+  expand,
+  execute,
+} = require("./clients.cjs");
 const { listen } = require("./api.cjs");
 const defaults = [
   "Camera",
@@ -66,6 +74,13 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
   const extensions = path.join(folder, "Extensions");
   fs.mkdirSync(extensions, { recursive: true });
   const manifests = new Map();
+  const revisions = new Map();
+  state.approved ??= {};
+  const enabled = (id) =>
+    state.enabled.includes(id) &&
+    revisions.has(id) &&
+    state.approved[id] === revisions.get(id);
+
   function install(m, bundled = false) {
     if (
       typeof m.id !== "string" ||
@@ -73,7 +88,7 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
       !Array.isArray(m.actions) ||
       m.actions.some((a) => !a?.run?.type || typeof a.id !== "string") ||
       !Array.isArray(m.secrets || []) ||
-      !/^[a-zA-Z0-9_-]+$/.test(m.id) ||
+      !/^[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,95}$/.test(m.id) ||
       typeof m.name !== "string" ||
       m.secrets?.some(
         (x) =>
@@ -90,6 +105,13 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
         JSON.stringify(m, null, 2),
         { flag: "wx", mode: 0o600 },
       );
+    revisions.set(
+      m.id,
+      require("node:crypto")
+        .createHash("sha256")
+        .update(JSON.stringify(m))
+        .digest("hex"),
+    );
     manifests.set(m.id, m);
   }
   for (const dir of [path.join(assets, "Extensions"), extensions]) {
@@ -105,7 +127,9 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
     !smoke &&
     (await safeStorage.isAsyncEncryptionAvailable()) &&
     (process.platform !== "linux" ||
-      safeStorage.getSelectedStorageBackend() !== "basic_text");
+      ["gnome_libsecret", "kwallet", "kwallet5", "kwallet6"].includes(
+        safeStorage.getSelectedStorageBackend(),
+      ));
   const key = async (name) =>
     state.keys[name] && (await secure())
       ? (
@@ -119,16 +143,7 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
     server;
   function sample() {
     if (state.paused) return;
-    if (
-      clipboard
-        .availableFormats()
-        .some((x) =>
-          /password|concealed|transient|excludeclipboard|keepass|bitwarden/i.test(
-            x,
-          ),
-        )
-    )
-      return;
+    if (protectedFormats(clipboard.availableFormats())) return;
     const text = clipboard.readText();
     const image = text ? null : clipboard.readImage();
     if (image?.isEmpty()) return;
@@ -167,8 +182,7 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
   }
   async function run(id, action, input = "", widget = false) {
     const m = manifests.get(id);
-    if (!m || !state.enabled.includes(id))
-      throw Error("Enable the extension first.");
+    if (!m || !enabled(id)) throw Error("Enable the extension first.");
     const spec = (widget ? m.widget : m.actions.find((x) => x.id === action))
       ?.run;
     if (!spec) throw Error("Missing action");
@@ -180,9 +194,12 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
         ]),
       ),
     );
-    const clip = JSON.stringify(spec).includes("{{clipboard}}")
-      ? clipboard.readText()
-      : "";
+    const clip =
+      !protectedFormats(clipboard.availableFormats()) &&
+      (JSON.stringify(spec).includes("{{clipboard}}") ||
+        spec.command?.includes("HALO_CLIPBOARD"))
+        ? clipboard.readText()
+        : "";
     if (spec.type === "shell") {
       const windows = process.platform === "win32";
       const command = windows
@@ -198,7 +215,14 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
         "",
         app.getPath("home"),
         new AbortController().signal,
-        { ...process.env, HALO_INPUT: input, HALO_CLIPBOARD: clip, ...secrets },
+        {
+          ...childEnvironment(),
+          HALO_INPUT: input,
+          HALO_CLIPBOARD: clip,
+          ...Object.fromEntries(
+            Object.entries(secrets).map(([k, v]) => ["HALO_SECRET_" + k, v]),
+          ),
+        },
       );
     }
     const r = expand(spec, input, clip, secrets);
@@ -216,7 +240,7 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
   function describe() {
     return [...manifests.values()].map((m) => ({
       ...m,
-      enabled: state.enabled.includes(m.id),
+      enabled: enabled(m.id),
     }));
   }
   async function route(cmd, b, q) {
@@ -259,7 +283,18 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
   function api() {
     server?.close();
     server = null;
-    if (state.api) server = listen(token, route);
+    if (state.api) {
+      try {
+        server = listen(token, route);
+      } catch {
+        state.api = false;
+        save();
+        notify(
+          "Halo API unavailable",
+          "Check the token file in the data folder.",
+        );
+      }
+    }
     server?.on("error", () => {
       state.api = false;
       save();
@@ -280,11 +315,7 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
     const seen = new Map();
     setInterval(() => {
       for (const m of manifests.values()) {
-        if (
-          !m.widget ||
-          !state.enabled.includes(m.id) ||
-          Date.now() < (seen.get(m.id) || 0)
-        )
+        if (!m.widget || !enabled(m.id) || Date.now() < (seen.get(m.id) || 0))
           continue;
         seen.set(
           m.id,
@@ -344,6 +375,8 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
         else clipboard.writeText(b.value);
         return;
       case "paste":
+        if (protectedFormats(clipboard.availableFormats()))
+          throw Error("Protected clipboard item skipped.");
         return clipboard.readText();
       case "watch": {
         if (state.captureFolder) state.captureFolder = "";
@@ -406,8 +439,7 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
       }
       case "enable": {
         const m = manifests.get(b);
-        if (state.enabled.includes(b))
-          state.enabled = state.enabled.filter((x) => x !== b);
+        if (enabled(b)) state.enabled = state.enabled.filter((x) => x !== b);
         else if (
           (
             await dialog.showMessageBox({
@@ -421,8 +453,10 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
               cancelId: 0,
             })
           ).response === 1
-        )
-          state.enabled.push(b);
+        ) {
+          state.approved[b] = revisions.get(b);
+          state.enabled = [...new Set([...state.enabled, b])];
+        }
         break;
       }
       case "run":

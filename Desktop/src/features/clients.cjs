@@ -84,7 +84,56 @@ async function http(spec, signal) {
   } catch {}
   return extract(value, spec.resultPath) || "Done";
 }
-async function execute(file, args, stdin, cwd, signal, env = process.env) {
+function childEnvironment(source = process.env) {
+  // Local clients use their own login. Never forward unrelated provider, CI or cloud keys.
+  const allowed = new Set([
+    "PATH",
+    "PATHEXT",
+    "HOME",
+    "USER",
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "TMP",
+    "TEMP",
+    "TMPDIR",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "LANG",
+    "TERM",
+    "CODEX_HOME",
+    "XDG_CONFIG_HOME",
+    "XDG_RUNTIME_DIR",
+    "DBUS_SESSION_BUS_ADDRESS",
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "LOGNAME",
+    "USERNAME",
+  ]);
+  return Object.fromEntries(
+    Object.entries(source).filter(([key]) => allowed.has(key.toUpperCase())),
+  );
+}
+function protectedFormats(formats) {
+  return formats.some((x) =>
+    /password|concealed|transient|excludeclipboard|keepass|bitwarden|canincludeinclipboardhistory/i.test(
+      x,
+    ),
+  );
+}
+async function execute(
+  file,
+  args,
+  stdin,
+  cwd,
+  signal,
+  env = childEnvironment(),
+) {
   // Windows npm shims are batch files. Invoke a known Node entry point directly.
   if (process.platform === "win32" && ["claude", "codex"].includes(file)) {
     const entry =
@@ -279,4 +328,14 @@ function expand(value, input, clipboard, secrets) {
     },
   );
 }
-module.exports = { ask, providers, request, http, extract, execute, expand };
+module.exports = {
+  childEnvironment,
+  protectedFormats,
+  ask,
+  providers,
+  request,
+  http,
+  extract,
+  execute,
+  expand,
+};

@@ -1,0 +1,17 @@
+{
+  "id": "meeting-note",
+  "name": "Meeting note",
+  "description": "Turn a decision into a reusable follow-up note. Runs locally.",
+  "icon": "note.text",
+  "actions": [
+    {
+      "id": "copy",
+      "title": "Copy follow-up",
+      "input": "What did you decide?",
+      "run": {
+        "type": "copy",
+        "text": "Decision — {{input}}\nOwner — \nNext step — "
+      }
+    }
+  ]
+}

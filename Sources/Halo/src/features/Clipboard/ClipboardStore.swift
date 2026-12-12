@@ -92,6 +92,14 @@ final class ClipboardStore: ObservableObject {
         return Set(Self.defaultIgnoredBundles + custom)
     }
 
+    static func copyConcealed(_ text: String, to board: NSPasteboard) {
+        let item = NSPasteboardItem()
+        item.setData(Data(), forType: .init("org.nspasteboard.ConcealedType"))
+        item.setString(text, forType: .string)
+        board.clearContents()
+        board.writeObjects([item])
+    }
+
     static func permitsImport(_ types: [NSPasteboard.PasteboardType]) -> Bool {
         skipTypes.isDisjoint(with: types.map(\.rawValue))
     }

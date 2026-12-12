@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 
 // MARK: - Manifest format (see docs/extensions.md)
 
@@ -127,6 +128,9 @@ final class ExtensionManager: ObservableObject {
         watchFolder()
     }
 
+    private var fingerprints: [String: String] = [:]
+    private var bundledIDs: Set<String> = []
+
     // MARK: Loading
 
     /// Copies the bundled extensions into the user's folder on first run (never overwrites edits).
@@ -145,6 +149,8 @@ final class ExtensionManager: ObservableObject {
 
     func reload() {
         var out: [ExtManifest] = []
+        fingerprints.removeAll()
+        bundledIDs.removeAll()
         var errs: [String] = []
         let files = (try? FileManager.default.contentsOfDirectory(at: Paths.extensions, includingPropertiesForKeys: nil)) ?? []
         for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
@@ -153,7 +159,17 @@ final class ExtensionManager: ObservableObject {
             else if f.pathExtension == "json" { manifestURL = f }
             else { continue }
             guard let data = try? Data(contentsOf: manifestURL) else { continue }
-            do { out.append(try JSONDecoder().decode(ExtManifest.self, from: data)) }
+            do {
+                let manifest = try JSONDecoder().decode(ExtManifest.self, from: data)
+                guard Self.validID(manifest.id), fingerprints[manifest.id] == nil else {
+                    errs.append("Invalid or duplicate extension ID in " + f.lastPathComponent)
+                    continue
+                }
+                fingerprints[manifest.id] = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+                if let original = Bundle.main.resourceURL?.appendingPathComponent("DefaultExtensions/").appendingPathComponent(manifest.id + ".json"),
+                   (try? Data(contentsOf: original)) == data { bundledIDs.insert(manifest.id) }
+                out.append(manifest)
+            }
             catch { errs.append("\(f.lastPathComponent): \(error.localizedDescription)") }
         }
         extensions = out
@@ -175,16 +191,22 @@ final class ExtensionManager: ObservableObject {
 
     // MARK: Enable state
 
-    /// Extensions dropped into the folder by hand are on by default; ones installed through the
-    /// local API start off, so nothing new can run shell commands without you switching it on.
+    nonisolated static func validID(_ id: String) -> Bool {
+        id.range(of: "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,95}$", options: .regularExpression) != nil
+            && !id.contains(where: { $0.isWhitespace })
+    }
+
+    /// Only unchanged bundled files or explicitly approved revisions can run.
     func isEnabled(_ m: ExtManifest) -> Bool {
         let d = UserDefaults.standard
         if Demo.on { return true }
-        if let v = d.object(forKey: "ext.enabled.\(m.id)") as? Bool { return v }
-        return true
+        if d.object(forKey: "ext.enabled.\(m.id)") as? Bool == false { return false }
+        guard let fingerprint = fingerprints[m.id] else { return false }
+        return bundledIDs.contains(m.id) || d.string(forKey: "ext.approved.\(m.id)") == fingerprint
     }
 
     func setEnabled(_ m: ExtManifest, _ on: Bool) {
+        UserDefaults.standard.set(on ? fingerprints[m.id] : nil, forKey: "ext.approved.\(m.id)")
         UserDefaults.standard.set(on, forKey: "ext.enabled.\(m.id)")
         objectWillChange.send()
         scheduleWidgets()
@@ -194,10 +216,14 @@ final class ExtensionManager: ObservableObject {
 
     /// Saves a manifest sent over the local API. It starts disabled.
     func install(_ m: ExtManifest) throws {
-        let safeID = m.id.replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "-", options: .regularExpression)
+        guard Self.validID(m.id), !extensions.contains(where: { $0.id == m.id }) else {
+            throw AskError("Choose a new, valid extension ID.")
+        }
+        let target = Paths.extensions.appendingPathComponent(m.id + ".json")
+        guard !FileManager.default.fileExists(atPath: target.path) else { throw AskError("Extension already exists.") }
         let data = try JSONEncoder.pretty.encode(m)
         UserDefaults.standard.set(false, forKey: "ext.enabled.\(m.id)")
-        try data.write(to: Paths.extensions.appendingPathComponent("\(safeID).json"), options: .atomic)
+        try data.write(to: target, options: .withoutOverwriting)
         reload()
         NotchState.shared.showToast(icon: "puzzlepiece.extension", title: "Extension added: \(m.name)",
                                     body: "Turn it on in Settings › Extensions", tab: .extensions)
@@ -278,7 +304,9 @@ enum ActionRunner {
     @MainActor
     static func run(_ spec: RunSpec, ext: ExtManifest, input: String, secrets: [String: String]) async -> ActionResult {
         let board = NSPasteboard.general
-        let clipboard = ClipboardStore.permitsImport(board.types ?? []) ? board.string(forType: .string) ?? "" : ""
+        let wantsClipboard = spec.command?.contains("HALO_CLIPBOARD") == true ||
+            (try? JSONEncoder().encode(spec)).map { String(decoding: $0, as: UTF8.self).contains("{{clipboard}}") } == true
+        let clipboard = wantsClipboard && ClipboardStore.permitsImport(board.types ?? []) ? board.string(forType: .string) ?? "" : ""
         let subst: (String) -> String = { s in
             expand(s, input: input, clipboard: clipboard, secrets: secrets)
         }
@@ -286,15 +314,15 @@ enum ActionRunner {
         case "http":
             return await http(spec, subst: subst)
         case "shell":
-            var env = ProcessInfo.processInfo.environment
+            var env = shellEnvironment(ProcessInfo.processInfo.environment)
             env["HALO_INPUT"] = input
-            env["HALO_CLIPBOARD"] = clipboard
+            env["HALO_CLIPBOARD"] = spec.command?.contains("HALO_CLIPBOARD") == true ? clipboard : ""
             for (k, v) in secrets { env["HALO_SECRET_\(k)"] = v }
             return await shell(spec.command ?? "", env: env, timeout: spec.timeout ?? 180)
         case "open":
             guard let s = spec.url.map(subst), let u = URL(string: s) else { return .init(output: "Bad URL", isError: true) }
             NSWorkspace.shared.open(u)
-            return .init(output: "Opened \(s)", isError: false)
+            return .init(output: "Opened", isError: false)
         case "copy":
             let text = subst(spec.text ?? "")
             NSPasteboard.general.clearContents()
@@ -308,8 +336,16 @@ enum ActionRunner {
         }
     }
 
+    static func shellEnvironment(_ source: [String: String]) -> [String: String] {
+        let allowed = ["HOME", "USER", "LOGNAME", "PATH", "LANG", "TMPDIR", "TERM"]
+        var env = source.filter { allowed.contains($0.key) }
+        env["PATH"] = ["/opt/homebrew/bin", "/usr/local/bin", NSHomeDirectory() + "/.local/bin",
+                       env["PATH"] ?? "/usr/bin:/bin"].joined(separator: ":")
+        return env
+    }
+
     private static func http(_ spec: RunSpec, subst: (String) -> String) async -> ActionResult {
-        guard let urlStr = spec.url.map(subst), let url = URL(string: urlStr) else {
+        guard let urlStr = spec.url.map(subst), let url = URL(string: urlStr), url.scheme?.lowercased() == "https" else {
             return .init(output: "Bad URL", isError: true)
         }
         var req = URLRequest(url: url, timeoutInterval: spec.timeout ?? 120)
@@ -326,10 +362,12 @@ enum ActionRunner {
             }
         }
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let session = URLSession(configuration: .ephemeral)
+            defer { session.invalidateAndCancel() }
+            let (data, resp) = try await session.data(for: req, delegate: NoRedirect())
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             let text = String(data: data, encoding: .utf8) ?? ""
-            if !(200..<300).contains(code) { return .init(output: "HTTP \(code)\n\(text.prefix(2000))", isError: true) }
+            if !(200..<300).contains(code) { return .init(output: "HTTP \(code)", isError: true) }
             guard let json = try? JSONSerialization.jsonObject(with: data) else { return .init(output: text, isError: false) }
             if let path = spec.resultPath {
                 return .init(output: extract(json, path: path), isError: false)
@@ -396,12 +434,12 @@ enum ActionRunner {
             DispatchQueue.global(qos: .userInitiated).async {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-                p.arguments = ["-lc", command]
+                p.arguments = ["-f", "-c", command]
                 p.environment = env
                 p.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
                 let pipe = Pipe()
                 p.standardOutput = pipe
-                p.standardError = pipe
+                p.standardError = FileHandle.nullDevice
                 p.standardInput = FileHandle.nullDevice
                 do { try p.run() } catch {
                     cont.resume(returning: .init(output: error.localizedDescription, isError: true)); return

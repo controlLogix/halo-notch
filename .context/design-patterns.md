@@ -6,7 +6,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
 ```json
 {
   "schemaVersion": "1.0.0",
-  "lastReviewed": "2026-12-12",
+  "lastReviewed": "2026-12-13",
   "entries": [
     {
       "id": "HALO-OBS-001",
@@ -91,7 +91,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/command-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "Extension actions are JSON command objects (ExtAction with a RunSpec); ActionRunner executes them by type (http, shell, open, copy, notify) with input, clipboard and secrets substituted once. QuickAction stores an ordered, editable command list and dispatches explicit clicks to native macOS features. Windows and Linux dispatch shared manifests through the desktop workspace. Shell syntax varies by OS.",
+      "how": "Extension actions are JSON command objects (ExtAction with a RunSpec); ActionRunner executes them by type (http, shell, open, copy, notify) with input, clipboard and secrets substituted once. QuickAction stores an ordered, editable command list and dispatches explicit clicks to native macOS features. Windows and Linux dispatch shared manifests through the desktop workspace. Custom manifest approval is tied to a revision digest. Shell syntax varies by OS.",
       "why": "Lets users add actions without code and lets the UI, hotkeys and the API run the same action.",
       "tradeoffs": "Manifests are programs: shell actions run as the user, so API-installed extensions start disabled and secrets stay in the Keychain. Unlike fixed buttons, saved paths and menu titles can go stale. Only unique menu commands can run.",
       "locations": [

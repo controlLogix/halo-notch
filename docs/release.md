@@ -1,6 +1,10 @@
-## Halo 0.4.0 · Ribbon
+## Halo 0.4.1 · Ribbon
 
-Halo now ships for three desktop platforms. Windows and Linux are first-release previews. All five tabs run locally without a Mac.
+This privacy update follows the Ribbon desktop launch. All five tabs run independently on Windows and Linux in preview. Halo is free and MIT licensed. External AI providers may charge for use.
+
+- CLI and shell processes receive a filtered environment. The Mac API token copy control marks clipboard data concealed.
+- **Upgrade note** — Review and re-enable custom extensions and Windows or Linux integrations. Changes to manifests require fresh approval. HTTP actions require HTTPS and reject redirects. Shell actions should use HALO_SECRET_ variables.
+- Build your own [extension](https://github.com/controlLogix/halo-notch/blob/main/docs/extensions.md) or explore the [Ribbon design system](https://github.com/controlLogix/halo-notch/blob/main/docs/design/README.md).
 
 | Download | Installation |
 | --- | --- |

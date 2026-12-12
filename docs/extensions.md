@@ -4,6 +4,10 @@ An extension is a JSON file in `~/Library/Application Support/Halo/Extensions/` 
 with a `manifest.json`). Halo reloads the folder automatically when a file changes. Open it from
 **Settings › Extensions › Open extensions folder**.
 
+On Windows and Linux choose **Extensions → Install JSON**. If editing a file in the desktop data folder, restart Halo to reload it. Review and enable the new revision. Custom extensions require approval. Unchanged bundled manifests on Mac remain available unless disabled.
+
+Start with [Meeting note](../examples/meeting-note.json) for an offline example. The example below contacts a third-party service. Only send data you intend to share.
+
 ## Example
 
 ```json
@@ -32,16 +36,16 @@ with a `manifest.json`). Halo reloads the folder automatically when a file chang
 |---|---|
 | `id` | Unique id, letters, digits, `.`, `_`, `-` |
 | `name`, `icon`, `description` | Shown in the notch. `icon` is an SF Symbol name |
-| `secrets` | `[{ "key", "label", "help" }]`, entered in Settings and kept in the Keychain |
+| `secrets` | `[{ "key", "label", "help" }]`, use Settings on Mac or the extension row on desktop, with OS-backed storage |
 | `actions` | Buttons. `input` (placeholder text) adds an input box |
-| `widget` | A `run` shown as text above the actions, refreshed every `refreshSeconds` (minimum 30) |
+| `widget` | A `run` shown as text above the actions, refreshed every `refreshSeconds` (minimum 30 on Mac, 60 on desktop) |
 
 ## Run types
 
 | `type` | Fields | What it does |
 |---|---|---|
-| `http` | `url`, `method`, `headers`, `body`, `resultPath`, `timeout` | Sends a request. A JSON `body` is sent as JSON |
-| `shell` | `command`, `timeout` | Runs `zsh -lc command` in your home folder |
+| `http` | `url`, `method`, `headers`, `body`, `resultPath`, `timeout` | Sends HTTPS requests without following redirects. A JSON `body` is sent as JSON |
+| `shell` | `command`, `timeout` | Runs in the home folder with zsh -f on macOS, /bin/sh on Linux or PowerShell on Windows |
 | `open` | `url` | Opens a URL or app link (`slack://open`, `https://…`) |
 | `copy` | `text` | Puts text on the clipboard |
 | `notify` | `text` | Shows a notch alert |
@@ -56,7 +60,7 @@ input can't break the request.
 
 Shell commands get values as environment variables, never pasted into the command text:
 `HALO_INPUT`, `HALO_CLIPBOARD` and `HALO_SECRET_<KEY>`. Quote them: `claude -p "$HALO_INPUT"`.
-Extensions that run shell commands are marked in Settings.
+Use environment syntax appropriate for your shell. Shell startup files and inherited credentials are restricted. A script can still access your files. Never hardcode credentials in manifests.
 
 ### `resultPath`
 

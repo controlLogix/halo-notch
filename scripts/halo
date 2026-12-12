@@ -8,16 +8,23 @@
 #   halo extensions
 #   halo run <extension-id> <action-id> ["input"]
 set -euo pipefail
+setopt extendedglob
 
 PORT="${HALO_PORT:-48620}"
+[[ "$PORT" == <1-65535> ]] || { echo "Invalid Halo port" >&2; exit 1; }
 TOKEN_FILE="$HOME/Library/Application Support/Halo/api-token"
 [[ -r "$TOKEN_FILE" ]] || { echo "Halo isn't running (no token at $TOKEN_FILE)" >&2; exit 1; }
 TOKEN="$(<"$TOKEN_FILE")"
+[[ "$TOKEN" == [[:xdigit:]]## ]] || { echo "Invalid Halo token" >&2; exit 1; }
 BASE="http://127.0.0.1:$PORT/v1"
 
 # JSON-encode arguments safely with python (always present on macOS with the CLT).
 json() { /usr/bin/python3 -c 'import json,sys; it=iter(sys.argv[1:]); print(json.dumps({k: v for k, v in zip(it, it)}))' "$@"; }
-call() { curl -fsS -X "$1" "$BASE$2" -H "Authorization: Bearer $TOKEN" ${3:+-d "$3"}; echo; }
+call() {
+  printf 'Authorization: Bearer %s\n' "$TOKEN" |
+    curl -q --noproxy '*' -fsS -X "$1" "$BASE$2" -H @- ${3:+-d "$3"}
+  echo
+}
 
 cmd="${1:-help}"; shift || true
 case "$cmd" in

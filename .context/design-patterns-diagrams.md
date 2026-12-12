@@ -135,7 +135,7 @@ flowchart LR
   Loopback -->|HALO-CHA-001| Workspace
   Workspace -->|HALO-OBS-001| Panel
   Panel --> Preload --> Workspace
-  Workspace -->|HALO-CMD-001| Manifests
+  Workspace -->|HALO-CMD-001 approved revisions| Manifests
   Workspace -->|HALO-STR-001| Clients
   Workspace -->|HALO-FAC-001| SafeStorage
 ```

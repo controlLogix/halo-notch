@@ -1,7 +1,7 @@
 {
   "name": "halo-notch",
   "productName": "Halo",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Halo desktop panel for Windows and Linux",
   "main": "main.cjs",

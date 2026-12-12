@@ -21,16 +21,15 @@ Halo listens on `http://127.0.0.1:48620` (change the port in Settings › API).
 | `POST /v1/extensions` | an extension manifest | Installs it, turned off |
 | `POST /v1/extensions/{id}/actions/{action}` | `{ "input" }` | Runs an action, returns `{ "output", "error" }` |
 
-## curl
+## Command-line example
+
+On Mac, `scripts/halo` reads the local token and pipes the authorization header to curl. Use `HALO_PORT` for a custom port.
 
 ```bash
-TOKEN=$(cat ~/Library/Application\ Support/Halo/api-token)
-curl -s -X POST http://127.0.0.1:48620/v1/notify \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"title":"Deploy finished","body":"api v2.4 is live","icon":"checkmark.seal"}'
+scripts/halo notify "Deploy finished" "The new version is live" checkmark.seal
 ```
 
-`scripts/halo` wraps these calls; copy it onto your `PATH`.
+On Windows and Linux enable the API in Settings. The data folder contains api-token. The port is 48620. Shelf responses are file paths and image history entries omit image bytes. See the [desktop guide](../Desktop/README.md). Never include a bearer token in a committed script.
 
 ## Claude Code hook
 

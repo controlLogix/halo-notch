@@ -15,19 +15,21 @@ final class LocalAPIServer {
 
     lazy var token: String = {
         if let t = try? String(contentsOf: Paths.apiTokenFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
-           t.count >= 32 { return t }
+           t.count >= 32, !t.contains(where: { $0.isWhitespace }) {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: Paths.apiTokenFile.path)
+            return t
+        }
         var bytes = [UInt8](repeating: 0, count: 32)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return "" }
         let t = bytes.map { String(format: "%02x", $0) }.joined()
-        FileManager.default.createFile(atPath: Paths.apiTokenFile.path, contents: Data(t.utf8),
-                                       attributes: [.posixPermissions: 0o600])
+        guard FileManager.default.createFile(atPath: Paths.apiTokenFile.path, contents: Data(t.utf8),
+                                             attributes: [.posixPermissions: 0o600]) else { return "" }
         return t
     }()
 
     func start() {
         stop()
-        _ = token // make sure the token file exists before anyone reads it
-        guard UserDefaults.standard.bool(forKey: Pref.apiEnabled) else { return }
+        guard UserDefaults.standard.bool(forKey: Pref.apiEnabled), !token.isEmpty else { return }
         let p = Demo.on ? 48621 : UInt16(clamping: UserDefaults.standard.integer(forKey: Pref.apiPort))
         let params = NWParameters.tcp
         params.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: p)!)

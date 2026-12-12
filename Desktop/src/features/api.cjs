@@ -5,7 +5,9 @@ function listen(tokenPath, route, port = 48620) {
   const token = fs.existsSync(tokenPath)
     ? fs.readFileSync(tokenPath, "utf8").trim()
     : randomBytes(32).toString("hex");
-  if (!token) throw Error("Empty API token");
+  if (!/^[0-9a-f]{64}$/.test(token)) throw Error("Invalid API token");
+  if (process.platform !== "win32" && fs.existsSync(tokenPath))
+    fs.chmodSync(tokenPath, 0o600);
   if (!fs.existsSync(tokenPath))
     fs.writeFileSync(tokenPath, token, { mode: 0o600, flag: "wx" });
   const server = http.createServer(
