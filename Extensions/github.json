@@ -1,0 +1,11 @@
+{
+  "id": "github",
+  "name": "GitHub",
+  "icon": "arrow.triangle.branch",
+  "description": "Your open pull requests and review requests, through the gh CLI.",
+  "widget": { "title": "Review requests", "refreshSeconds": 600, "run": { "type": "shell", "command": "gh search prs --review-requested=@me --state=open --limit 5 --json title --jq '.[].title' || true" } },
+  "actions": [
+    { "id": "my-prs", "title": "My open PRs", "icon": "list.bullet", "run": { "type": "shell", "command": "gh search prs --author=@me --state=open --limit 15" } },
+    { "id": "reviews", "title": "Review requests", "icon": "eye", "run": { "type": "shell", "command": "gh search prs --review-requested=@me --state=open --limit 15" } }
+  ]
+}

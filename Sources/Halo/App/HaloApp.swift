@@ -1,0 +1,82 @@
+import AppKit
+import Carbon
+
+@main
+@MainActor
+enum HaloMain {
+    static let delegate = AppDelegate()
+
+    static func main() {
+        let app = NSApplication.shared
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem!
+    private var hotkeys: [HotKey] = []
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Pref.registerDefaults()
+        if Demo.on { DemoMode.prepare() }
+        _ = ClipboardStore.shared
+        _ = ShelfStore.shared
+        _ = ExtensionManager.shared
+        NotchController.shared.setup()
+        LocalAPIServer.shared.start()
+        if CommandLine.arguments.contains("--open") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                let tab = CommandLine.arguments.firstIndex(of: "--tab").flatMap {
+                    CommandLine.arguments.indices.contains($0 + 1) ? NotchState.Tab(rawValue: CommandLine.arguments[$0 + 1]) : nil
+                }
+                NotchController.shared.expand(tab: tab, viaKeyboard: true)
+            }
+        }
+        if Demo.on { DemoMode.showBackdrop(); ClipboardStore.shared.paused = true; return }
+        setupStatusItem()
+
+        let mods = UInt32(controlKey | cmdKey)
+        hotkeys = [
+            HotKey(keyCode: UInt32(kVK_ANSI_V), modifiers: mods, id: 1) { NotchController.shared.toggle(tab: .clipboard) },
+            HotKey(keyCode: UInt32(kVK_ANSI_S), modifiers: mods, id: 2) { NotchController.shared.toggle(tab: .shelf) },
+            HotKey(keyCode: UInt32(kVK_ANSI_E), modifiers: mods, id: 3) { NotchController.shared.toggle(tab: .extensions) },
+        ]
+
+    }
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "capsule.portrait.tophalf.filled", accessibilityDescription: "Halo")
+            ?? NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "Halo")
+        let menu = NSMenu()
+        menu.addItem(item("Clipboard", "v") { NotchController.shared.expand(tab: .clipboard, viaKeyboard: true) })
+        menu.addItem(item("Shelf", "s") { NotchController.shared.expand(tab: .shelf, viaKeyboard: true) })
+        menu.addItem(item("Extensions", "e") { NotchController.shared.expand(tab: .extensions, viaKeyboard: true) })
+        menu.addItem(.separator())
+        menu.addItem(item("Settings…", ",") { SettingsWindow.show() })
+        menu.addItem(.separator())
+        menu.addItem(item("Quit Halo", "q") { NSApp.terminate(nil) })
+        statusItem.menu = menu
+    }
+
+    private var actions: [ClosureMenuItem] = []
+    private func item(_ title: String, _ key: String, _ action: @escaping () -> Void) -> NSMenuItem {
+        let i = ClosureMenuItem(title: title, action: action, key: key)
+        actions.append(i)
+        return i
+    }
+}
+
+final class ClosureMenuItem: NSMenuItem {
+    private let handler: () -> Void
+    init(title: String, action: @escaping () -> Void, key: String) {
+        handler = action
+        super.init(title: title, action: #selector(fire), keyEquivalent: key)
+        target = self
+    }
+    required init(coder: NSCoder) { fatalError() }
+    @objc private func fire() { handler() }
+}

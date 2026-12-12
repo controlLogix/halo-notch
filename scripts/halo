@@ -1,0 +1,32 @@
+#!/bin/zsh
+# Command-line helper for Halo's local API.
+#   halo notify "Title" ["Body"] [sf.symbol]
+#   halo copy "text"
+#   halo shelf <file> [file…]
+#   halo open [clipboard|shelf|extensions]
+#   halo clipboard [limit]
+#   halo extensions
+#   halo run <extension-id> <action-id> ["input"]
+set -euo pipefail
+
+PORT="${HALO_PORT:-48620}"
+TOKEN_FILE="$HOME/Library/Application Support/Halo/api-token"
+[[ -r "$TOKEN_FILE" ]] || { echo "Halo isn't running (no token at $TOKEN_FILE)" >&2; exit 1; }
+TOKEN="$(<"$TOKEN_FILE")"
+BASE="http://127.0.0.1:$PORT/v1"
+
+# JSON-encode arguments safely with python (always present on macOS with the CLT).
+json() { /usr/bin/python3 -c 'import json,sys; it=iter(sys.argv[1:]); print(json.dumps({k: v for k, v in zip(it, it)}))' "$@"; }
+call() { curl -fsS -X "$1" "$BASE$2" -H "Authorization: Bearer $TOKEN" ${3:+-d "$3"}; echo; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  notify)     call POST /notify "$(json title "${1:-Halo}" body "${2:-}" icon "${3:-bell.fill}")" ;;
+  copy)       call POST /clipboard "$(json text "${1:-$(cat)}")" ;;
+  shelf)      call POST /shelf "$(/usr/bin/python3 -c 'import json,sys,os; print(json.dumps({"paths":[os.path.abspath(p) for p in sys.argv[1:]]}))' "$@")" ;;
+  open)       call POST /open "$(json tab "${1:-clipboard}")" ;;
+  clipboard)  call GET "/clipboard?limit=${1:-10}" ;;
+  extensions) call GET /extensions ;;
+  run)        call POST "/extensions/$1/actions/$2" "$(json input "${3:-}")" ;;
+  *)          sed -n '2,9p' "$0" | sed 's/^# //' ;;
+esac

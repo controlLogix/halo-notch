@@ -1,0 +1,13 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "icon": "chevron.left.forwardslash.chevron.right",
+  "description": "Hand a task to the Codex CLI on this Mac.",
+  "actions": [
+    {
+      "id": "exec", "title": "Run in Codex", "icon": "play.fill", "input": "Task for Codex (runs headless in your home folder)",
+      "run": { "type": "shell", "command": "codex exec --skip-git-repo-check \"$HALO_INPUT\"", "timeout": 900 }
+    },
+    { "id": "version", "title": "Codex version", "icon": "info.circle", "run": { "type": "shell", "command": "codex --version" } }
+  ]
+}

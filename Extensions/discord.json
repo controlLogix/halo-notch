@@ -1,0 +1,18 @@
+{
+  "id": "discord",
+  "name": "Discord",
+  "icon": "bubble.left.and.bubble.right",
+  "description": "Post to a Discord channel through a webhook, or open Discord.",
+  "secrets": [ { "key": "DISCORD_WEBHOOK_URL", "label": "Channel webhook URL", "help": "Channel settings > Integrations > Webhooks" } ],
+  "actions": [
+    {
+      "id": "post", "title": "Post message", "icon": "paperplane", "input": "Message to post",
+      "run": { "type": "http", "method": "POST", "url": "{{secret:DISCORD_WEBHOOK_URL}}", "body": { "content": "{{input}}" } }
+    },
+    {
+      "id": "post-clipboard", "title": "Post clipboard", "icon": "doc.on.clipboard",
+      "run": { "type": "http", "method": "POST", "url": "{{secret:DISCORD_WEBHOOK_URL}}", "body": { "content": "{{clipboard}}" } }
+    },
+    { "id": "open", "title": "Open Discord", "icon": "arrow.up.forward.app", "run": { "type": "open", "url": "discord://" } }
+  ]
+}

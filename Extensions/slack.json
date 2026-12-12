@@ -1,0 +1,18 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "icon": "number",
+  "description": "Post to a Slack channel through an incoming webhook, or open Slack.",
+  "secrets": [ { "key": "SLACK_WEBHOOK_URL", "label": "Incoming webhook URL", "help": "api.slack.com/apps > your app > Incoming Webhooks" } ],
+  "actions": [
+    {
+      "id": "post", "title": "Post message", "icon": "paperplane", "input": "Message to post",
+      "run": { "type": "http", "method": "POST", "url": "{{secret:SLACK_WEBHOOK_URL}}", "body": { "text": "{{input}}" } }
+    },
+    {
+      "id": "post-clipboard", "title": "Post clipboard", "icon": "doc.on.clipboard",
+      "run": { "type": "http", "method": "POST", "url": "{{secret:SLACK_WEBHOOK_URL}}", "body": { "text": "{{clipboard}}" } }
+    },
+    { "id": "open", "title": "Open Slack", "icon": "arrow.up.forward.app", "run": { "type": "open", "url": "slack://open" } }
+  ]
+}

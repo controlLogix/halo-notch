@@ -1,0 +1,27 @@
+{
+  "id": "neon",
+  "name": "Neon",
+  "icon": "cylinder.split.1x2",
+  "description": "Neon Postgres projects through the Neon API.",
+  "secrets": [ { "key": "NEON_API_KEY", "label": "Neon API key", "help": "console.neon.tech > Account settings > API keys" } ],
+  "widget": {
+    "title": "Projects",
+    "refreshSeconds": 600,
+    "run": {
+      "type": "http", "url": "https://console.neon.tech/api/v2/projects",
+      "headers": { "Authorization": "Bearer {{secret:NEON_API_KEY}}", "Accept": "application/json" },
+      "resultPath": "projects[*].name"
+    }
+  },
+  "actions": [
+    {
+      "id": "projects", "title": "List projects", "icon": "list.bullet",
+      "run": {
+        "type": "http", "url": "https://console.neon.tech/api/v2/projects",
+        "headers": { "Authorization": "Bearer {{secret:NEON_API_KEY}}", "Accept": "application/json" },
+        "resultPath": "projects[*].name"
+      }
+    },
+    { "id": "console", "title": "Open console", "icon": "safari", "run": { "type": "open", "url": "https://console.neon.tech" } }
+  ]
+}
