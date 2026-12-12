@@ -1,6 +1,6 @@
 {
   "reviewer": "Codex, 2026-12-12. Reviewed Halo 0.4.0 desktop ports and release packaging.",
-  "sourceDigest": "51fc020bc4367a59db55aabc8707fe3be09abde52f4e1d23f4d9fc3cc1b49498",
+  "sourceDigest": "03a3eea4a6d96fa9378c482815121a80f040cc815c58fe275cd7adfcbe0eb180",
   "rules": {
     "DP001": {
       "status": "pass",
@@ -51,7 +51,7 @@
     },
     "DP005": {
       "status": "pass",
-      "rationale": "25 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks. Reviewed the app icon representations, Ribbon stem and band geometry, demo Ask and Settings captures and isolated design guide. Five Node tests and a packaged desktop smoke launch passed locally. Hosted checks are required for tag publication. Physical devices remain manual.",
+      "rationale": "25 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks. Reviewed the app icon representations, Ribbon stem and band geometry, demo Ask and Settings captures and isolated design guide. Five Node tests and a packaged desktop smoke launch passed locally. Windows and Linux hosted launch checks passed. Verified the corrected macOS lipo invocation and startup locally. Physical devices remain manual.",
       "evidence": [
         "Tests/HaloTests/AssistantTests.swift",
         "Tests/HaloTests/ComponentTests.swift",

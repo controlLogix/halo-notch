@@ -2,7 +2,7 @@ name: Desktop release
 on:
   workflow_dispatch:
   push:
-    branches: [codex/desktop-release]
+    branches: [main]
     tags: ['v*']
   pull_request:
     paths: ['Desktop/**', 'Extensions/**', 'Resources/**', 'scripts/**', 'Sources/**', '.github/workflows/release.yml']
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -eu
           binary=build/Halo.app/Contents/MacOS/Halo
-          lipo -verify_arch x86_64 arm64 "$binary"
+          lipo "$binary" -verify_arch x86_64 arm64
           codesign --verify --strict --deep build/Halo.app
           "$binary" --design &
           pid=$!
@@ -53,7 +53,7 @@ jobs:
           sleep 4
           kill -0 "$pid"
           ditto -c -k --keepParent build/Halo.app Halo-macOS-universal.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macOS
           path: Halo-macOS-universal.zip
@@ -108,7 +108,7 @@ jobs:
           timeout 60s xvfb-run -a ./Halo-linux-x64/Halo --smoke
           sudo chmod 0755 Halo-linux-x64/chrome-sandbox
           tar --owner=0 --group=0 -czf ../../Halo-Linux-x64.tar.gz Halo-linux-x64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           path: Halo-${{ matrix.target }}-x64.*
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
