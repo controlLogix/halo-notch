@@ -13,6 +13,7 @@ let package = Package(
                 .linkedFramework("QuickLookThumbnailing"),
                 .linkedFramework("ServiceManagement"),
             ]
-        )
+        ),
+        .testTarget(name: "HaloTests", dependencies: ["Halo"])
     ]
 )

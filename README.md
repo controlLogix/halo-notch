@@ -1,12 +1,14 @@
 # Halo
 
 **A free, open-source notch utility for macOS.** Hover over the notch (or press a shortcut) and it opens
-into a Liquid Glass panel with your clipboard history, a file shelf with your latest screenshots and
-screen recordings, and extensions that connect to Claude, Codex, Slack, Discord, Teams, Neon, GitHub
+into a panel with your clipboard, recent captures, a file shelf, and Ask for Claude, Grok or Codex.
+Extensions connect to Slack, Discord, Teams, Neon, GitHub
 and any HTTP API or shell command you like.
 
 A free alternative to paid notch apps such as NotchNook. No account, no subscription, no telemetry.
-Your data stays in `~/Library/Application Support/Halo`.
+Halo stores history in `~/Library/Application Support/Halo`. AI clients and extensions can send data to their services.
+
+![Ask in Halo](docs/screenshots/ask.png)
 
 | Clipboard | Shelf | Extensions |
 |---|---|---|
@@ -15,6 +17,23 @@ Your data stays in `~/Library/Application Support/Halo`.
 > Screenshots are taken with `Halo --demo`, which runs on sample data.
 
 ## Features
+
+**Ask (⌃⌘J)**
+
+Choose **Local CLI** to use an installed, signed-in Claude Code, Grok Build or Codex client.
+Halo checks common installation folders and its PATH. Detection means it found an executable.
+Sign in using Terminal first. A desktop app alone may not provide a command-line client.
+Local clients can use cloud services, account quotas, and their own permissions.
+
+Choose **API** for Anthropic, xAI or OpenAI. Save a key and model in **Settings → Ask**.
+Keys live in Keychain separately from editable extensions. Provider billing applies.
+Ask starts in Local CLI mode each launch and never changes routes on failure.
+
+Type a question or append clipboard text explicitly. Right-click a text clip and choose
+**Explain in Ask…** to prepare a draft. Review it, then press ⌘Return to send.
+Closing the panel preserves the draft and reply in memory. A small progress indicator appears beside the notch until the answer is ready. Stop cancels an in-flight request,
+and Clear removes the current draft and reply. Each send is independent.
+See the [integration review](docs/solution-review.md) for coverage and limitations.
 
 **Clipboard history**
 - Text, links, images, files and colours, with search and filters (All, Pinned, Text, Links, Images, Files).
@@ -69,6 +88,7 @@ For pasting straight into apps, allow Halo in **System Settings › Privacy & Se
 |---|---|
 | ⌃⌘V | Clipboard |
 | ⌃⌘S | Shelf |
+| ⌃⌘J | Ask |
 | ⌃⌘E | Extensions |
 | ↑ ↓ / Return / ⌘1–9 | Pick and paste a clipboard item |
 | Esc | Close |
@@ -79,7 +99,9 @@ For pasting straight into apps, allow Halo in **System Settings › Privacy & Se
 scripts/halo notify "Build finished" "All tests passed"
 scripts/halo copy "text to put on the clipboard"
 scripts/halo shelf ~/Downloads/report.pdf
-scripts/halo run claude ask "Summarise this: $(pbpaste)"
+scripts/halo open ask
+# Existing extension action, uses the extension’s Anthropic API key
+scripts/halo run claude ask "What is a Swift actor?"
 ```
 
 For example, a Claude Code `Stop` hook that runs `halo notify "Claude Code" "Done"` shows an alert in
@@ -97,14 +119,19 @@ Project layout:
 
 ```
 Sources/Halo/
-  App/         entry point, menu bar item, demo mode
-  Notch/       the panel over the notch, hover and keyboard handling, shared state
-  Clipboard/   clipboard capture, history, persistence
-  Shelf/       dropped files, screenshot folder watcher, thumbnails
-  Extensions/  manifest format, loader, action runner (http, shell, open, copy, notify)
-  API/         local HTTP API
-  Support/     paths, preferences, hotkeys, Keychain, paste
-  Views/       SwiftUI views and the glass helpers
+  App/                 entry point, menu bar item, demo mode (composition root)
+  src/features/        app state, services and adapters, one folder per area:
+    Notch/             the panel over the notch, hover and keyboard handling, shared state
+    Clipboard/         clipboard capture, history, persistence
+    Shelf/             dropped files, screenshot folder watcher, thumbnails
+    Ask/               Claude, Grok and Codex through a local CLI or their APIs
+    Extensions/        manifest format, loader, action runner (http, shell, open, copy, notify)
+    API/               local HTTP API
+    Support/           paths, preferences, hotkeys, Keychain, paste
+  src/screens/         one SwiftUI screen per tab plus Settings; they talk to features
+  src/components/      reusable views with no store access, by size:
+    atoms/ molecules/ organisms/ templates/
+Tests/HaloTests/       unit tests (`swift test`)
 Extensions/    bundled extension manifests
 ```
 
