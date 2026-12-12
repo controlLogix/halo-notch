@@ -8,3 +8,24 @@ xcuserdata/
 
 Desktop/node_modules/
 Desktop/assets/
+
+# Machine-specific authentication and local profiles
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+api-token
+auth.json
+credentials.json
+.credentials.json
+.claude/settings.local.json
+.claude.json
+.codex/
+.grok/
+.npmrc
+workspace.json
+clipboard.json
+shelf.json

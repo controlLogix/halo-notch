@@ -1,6 +1,6 @@
 {
   "reviewer": "Codex, 2026-12-12. Reviewed Halo 0.4.0 desktop ports and release packaging.",
-  "sourceDigest": "03a3eea4a6d96fa9378c482815121a80f040cc815c58fe275cd7adfcbe0eb180",
+  "sourceDigest": "86f09d8529b1b50c2ec6f2d2e70d051f27b94aa8be27af9d7352a38f3984cc44",
   "rules": {
     "DP001": {
       "status": "pass",
@@ -37,7 +37,7 @@
     },
     "DP004": {
       "status": "pass",
-      "rationale": "Local API binds 127.0.0.1, requires the bearer token from a 0600 file, and refuses Origin headers; API-installed extensions start disabled. Secrets live only in the Keychain. Shell input goes through HALO_* env vars, templates expand once (testTemplatesOnlyExpandOnce), concealed/transient pasteboard types and password-manager apps are skipped (testClipboardMarkers), and CLI sign-in errors are sanitized. Camera is user-initiated and video-only. Menu commands require Accessibility and resolve by bundle and unique title path. Actions are excluded from the HTTP execution routes. Never store secrets in button definitions. Only user gestures attach screen context. Capture checks the source app and accessible secure fields. A region can contain other apps, so preview before sending. Codex shell tool is disabled. Desktop API and history default off. Origin requests are denied. Keys use OS encryption. Enabled manifests remain trusted code.",
+      "rationale": "Local API binds 127.0.0.1, requires the bearer token from a 0600 file, and refuses Origin headers; API-installed extensions start disabled. Secrets live only in the Keychain. Shell input goes through HALO_* env vars, templates expand once (testTemplatesOnlyExpandOnce), concealed/transient pasteboard types and password-manager apps are skipped (testClipboardMarkers), and CLI sign-in errors are sanitized. Camera is user-initiated and video-only. Menu commands require Accessibility and resolve by bundle and unique title path. Actions are excluded from the HTTP execution routes. Never store secrets in button definitions. Only user gestures attach screen context. Capture checks the source app and accessible secure fields. A region can contain other apps, so preview before sending. Codex shell tool is disabled. Desktop API and history default off. Origin requests are denied. Keys use OS encryption. Enabled manifests remain trusted code. Redacted Gitleaks checks cover reachable Git history and tracked files. Package checks compare first-party sources to the release tag.",
       "evidence": [
         "Sources/Halo/src/features/API/LocalAPIServer.swift",
         "Sources/Halo/src/features/Support/Support.swift",
