@@ -3,12 +3,14 @@ import SwiftUI
 struct NotchRootView: View {
     @EnvironmentObject var state: NotchState
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack(alignment: .top) {
             if state.expanded {
                 ExpandedView()
-                    .transition(.asymmetric(
-                        insertion: .scale(scale: 0.4, anchor: .top).combined(with: .opacity),
+                    .transition(reduceMotion ? .identity : .asymmetric(
+                        insertion: .scale(scale: 0.78, anchor: .top).combined(with: .opacity),
                         removal: .scale(scale: 0.6, anchor: .top).combined(with: .opacity)))
             } else {
                 CollapsedView()
@@ -30,7 +32,7 @@ struct CollapsedView: View {
         let ns = state.notchSize
         let toast = state.toast
         let working = ask.task != nil
-        let w = ns.width + (toast != nil ? 260 : working ? 76 : state.hovering ? 16 : 0)
+        let w = ns.width + (toast != nil ? 260 : state.focus.active ? 142 : working ? 76 : state.hovering ? 16 : 0)
         let h = toast != nil ? ns.height + 38 : (state.hovering ? ns.height + 4 : ns.height)
 
         ZStack(alignment: .bottom) {
@@ -52,6 +54,16 @@ struct CollapsedView: View {
                 .padding(.horizontal, 22)
                 .frame(height: 38)
                 .transition(.opacity.combined(with: .move(edge: .top)))
+            } else if state.focus.active {
+                HStack {
+                    Image(systemName: working ? "sparkles" : state.focus.end == nil ? "pause.fill" : "timer")
+                    Spacer()
+                    TimelineView(.periodic(from: .now, by: 1)) { tick in
+                        Text(state.focus.label(at: tick.date)).font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                    }
+                }
+                .foregroundStyle(.mint)
+                .padding(.horizontal, 17).frame(height: ns.height)
             } else if working {
                 HStack {
                     Image(systemName: "sparkles").foregroundStyle(.mint)
@@ -78,6 +90,8 @@ struct CollapsedView: View {
 struct ExpandedView: View {
     @EnvironmentObject var state: NotchState
     @State private var dropTargeted = false
+    @Namespace private var rail
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let size = NotchController.expandedSize
@@ -85,6 +99,7 @@ struct ExpandedView: View {
         case .clipboard: Color(red: 0.42, green: 0.77, blue: 1)
         case .shelf: Color(red: 1, green: 0.69, blue: 0.39)
         case .ask: .mint
+        case .actions: .pink
         case .extensions: Color(red: 0.75, green: 0.64, blue: 1)
         }
         NotchPanelTemplate(size: size, accent: accent, notchSize: state.hasNotch ? state.notchSize : nil) {
@@ -94,7 +109,15 @@ struct ExpandedView: View {
             case .clipboard: ClipboardView()
             case .shelf: ShelfView(dropTargeted: dropTargeted)
             case .ask: AskView()
+            case .actions: ActionsView()
             case .extensions: ExtensionsView()
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let toast = state.toast, toast.tab == .actions || toast.tab == .clipboard || toast.icon == "text.viewfinder" || toast.icon == "checkmark.circle.fill" {
+                Label(toast.title, systemImage: toast.icon)
+                    .font(.callout.bold()).padding(.horizontal, 16).padding(.vertical, 9)
+                    .haloGlass(Capsule()).padding(.bottom, 30).allowsHitTesting(false)
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
@@ -110,37 +133,67 @@ struct ExpandedView: View {
     }
 
     private var header: some View {
-        let notchW = state.hasNotch ? state.notchSize.width : 0
-        return HStack(spacing: 0) {
-            GlassGroup(spacing: 6) {
-                HStack(spacing: 6) {
-                    ForEach(NotchState.Tab.allCases) { t in
-                        Button {
-                            if t == .ask { NotchController.shared.panel.makeKeyAndOrderFront(nil) }
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { state.tab = t }
-                        } label: {
-                            Label(t.title, systemImage: t.icon)
-                                .labelStyle(.iconOnly)
-                                .font(.system(size: 13, weight: .semibold))
-                                .frame(width: 30, height: 24)
+        HStack(spacing: 0) {
+            HStack(spacing: 2) {
+                ForEach(NotchState.Tab.allCases) { tab in
+                    let selected = state.tab == tab
+                    Button {
+                        NotchController.shared.panel.makeKeyAndOrderFront(nil)
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.29)) { state.tab = tab }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: tab.icon)
+                            if selected && (!state.hasNotch || state.notchSize.width < 232) { Text(tab.title).fixedSize() }
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(state.tab == t ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .background(.white.opacity(state.tab == t ? 0.12 : 0), in: Capsule())
-                        .accessibilityAddTraits(state.tab == t ? .isSelected : [])
-                        .help(t.title)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .padding(.horizontal, selected ? 9 : 7).frame(height: 27)
+                        .contentShape(Capsule())
                     }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.white.opacity(0.74)))
+                    .background {
+                        if selected {
+                            Capsule().fill(.tint.opacity(0.2)).matchedGeometryEffect(id: "tab", in: rail)
+                        }
+                    }
+                    .accessibilityLabel(tab.title).accessibilityAddTraits(selected ? .isSelected : [])
+                    .help(tab.title)
                 }
             }
-            Text(state.tab.title).font(.system(size: 12, weight: .semibold, design: .rounded)).padding(.leading, 10)
-            Spacer(minLength: notchW + 8)
+            .padding(3).haloGlass(Capsule())
+            Spacer(minLength: 0)
             HStack(spacing: 6) {
-                HeaderIconButton(icon: "viewfinder", help: "Capture area") { ShelfStore.shared.captureArea() }
-                HeaderIconButton(icon: "record.circle", help: "Record screen") { NotchController.shared.collapse(); ShelfStore.shared.openRecorder() }
-                HeaderIconButton(icon: "gearshape", help: "Settings") { NotchController.shared.collapse(); SettingsWindow.show() }
+                Menu {
+                    if state.focus.active {
+                        Button(state.focus.end == nil ? "Resume" : "Pause") { state.focus.togglePause() }
+                        Button("End timer") { state.focus = FocusCountdown() }
+                        Divider()
+                    }
+                    ForEach([5, 15, 25, 50], id: \.self) { minutes in
+                        Button("Focus for \(minutes) minutes") { state.focus.start(minutes: minutes) }
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: state.focus.active && state.focus.end == nil ? "pause.fill" : "timer")
+                        if state.focus.active {
+                            TimelineView(.periodic(from: .now, by: 1)) { tick in
+                                Text(state.focus.label(at: tick.date)).monospacedDigit()
+                            }
+                        } else { Text("Focus") }
+                    }.font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 30)
+                }
+                .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain).fixedSize()
+                .haloGlass(Capsule(), tint: state.focus.active ? .mint.opacity(0.3) : nil, interactive: true)
+                .help("Focus timer")
+                HStack(spacing: 3) {
+                    ForEach(state.actions.prefix(2)) { action in
+                        HeaderIconButton(icon: action.icon, help: action.title) { action.run(openCamera: CameraWindow.show) }
+                    }
+                    HeaderIconButton(icon: state.keepOpen ? "pin.fill" : "pin", help: state.keepOpen ? "Unpin panel" : "Keep panel open") { state.keepOpen.toggle() }
+                    HeaderIconButton(icon: "gearshape", help: "Settings") { NotchController.shared.collapse(); SettingsWindow.show() }
+                }.padding(.horizontal, 6).frame(height: 30).haloGlass(Capsule())
             }
         }
-        .frame(height: max(state.notchSize.height, 36))
+        .frame(height: max(state.notchSize.height, 44))
     }
-
 }

@@ -30,11 +30,11 @@
   "toolchains": [
     {
       "name": "Swift",
-      "version": "6.2.1"
+      "version": "6.4.2"
     },
     {
       "name": "Xcode",
-      "version": "26.1.1"
+      "version": "27.2"
     },
     {
       "name": "macOS",

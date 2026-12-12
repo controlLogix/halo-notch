@@ -4,6 +4,8 @@ import SwiftUI
 /// notch-shaped dark surface tinted with the current tab's accent. When `notchSize` is
 /// set, the hardware cutout is painted black so the panel reads as growing out of it.
 struct NotchPanelTemplate<Header: View, Content: View>: View {
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var contrast
     let size: CGSize
     let accent: Color
     let notchSize: CGSize?
@@ -11,22 +13,33 @@ struct NotchPanelTemplate<Header: View, Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = NotchShape(topRadius: 10, bottomRadius: 32)
-        VStack(spacing: 10) {
+        let shape = NotchShape(topRadius: 10, bottomRadius: 38)
+        VStack(spacing: 14) {
             header
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(.horizontal, 26)
-        .padding(.bottom, 14)
+        .padding(.bottom, 18)
         .frame(width: size.width - 20, height: size.height - 16)
         .accentColor(accent)
         .tint(accent)
         .background {
             ZStack {
-                shape.fill(Color(white: 0.043).opacity(0.96))
-                shape.fill(RadialGradient(colors: [accent.opacity(0.16), .clear],
-                                          center: .bottomLeading, startRadius: 0, endRadius: 420))
-                shape.stroke(.white.opacity(0.14), lineWidth: 0.8)
+                if opaque || contrast == .increased {
+                    shape.fill(Color(white: 0.065))
+                } else {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(Color(red: 0.025, green: 0.035, blue: 0.07).opacity(0.68))
+                    shape.fill(RadialGradient(colors: [accent.opacity(0.30), .clear],
+                                              center: .bottomLeading, startRadius: 0, endRadius: 440))
+                    shape.fill(RadialGradient(colors: [.indigo.opacity(0.35), .clear],
+                                              center: .trailing, startRadius: 0, endRadius: 390))
+                }
+                shape.fill(LinearGradient(colors: [.black, .black.opacity(0.75), .clear],
+                                          startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.23)))
+                shape.stroke(LinearGradient(colors: [.white.opacity(0.13), accent.opacity(0.65),
+                                                    .white.opacity(0.14), .white.opacity(0.42)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.9)
             }
         }
         .shadow(color: .black.opacity(0.32), radius: 8, y: 6)

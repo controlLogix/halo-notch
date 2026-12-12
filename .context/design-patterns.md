@@ -15,7 +15,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/observer-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "Each store is an ObservableObject with @Published state; SwiftUI screens subscribe with @ObservedObject or @EnvironmentObject and redraw on change.",
+      "how": "Each store is an ObservableObject with @Published state; SwiftUI screens subscribe with @ObservedObject or @EnvironmentObject and redraw on change. CameraCapture publishes permission errors, readiness and photo data to CameraScreen.",
       "why": "Keeps screens free of manual refresh code; the clipboard poller, folder watchers and API all change state the same way.",
       "tradeoffs": "Any @Published change redraws every observing screen; fine at this size, but large histories need care (lazy stacks are used).",
       "locations": [
@@ -30,11 +30,16 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/Ask/Assistant.swift",
           "symbol": "AskSession"
+        },
+        {
+          "path": "Sources/Halo/src/features/Actions/CameraCapture.swift",
+          "symbol": "CameraCapture"
         }
       ],
       "verificationEvidence": [
         "Sources/Halo/src/screens/ClipboardView.swift",
-        "Tests/HaloTests/AssistantTests.swift"
+        "Tests/HaloTests/AssistantTests.swift",
+        "docs/architecture.md"
       ]
     },
     {
@@ -63,10 +68,15 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/API/LocalAPIServer.swift",
           "symbol": "LocalAPIServer.shared"
+        },
+        {
+          "path": "Sources/Halo/src/screens/CameraWindow.swift",
+          "symbol": "CameraWindow.owner"
         }
       ],
       "verificationEvidence": [
-        "Sources/Halo/App/HaloApp.swift"
+        "Sources/Halo/App/HaloApp.swift",
+        "docs/architecture.md"
       ]
     },
     {
@@ -76,9 +86,9 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/command-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "Extension actions are JSON command objects (ExtAction with a RunSpec); ActionRunner executes them by type (http, shell, open, copy, notify) with input, clipboard and secrets substituted once.",
+      "how": "Extension actions are JSON command objects (ExtAction with a RunSpec); ActionRunner executes them by type (http, shell, open, copy, notify) with input, clipboard and secrets substituted once. QuickAction stores an ordered, editable command list and dispatches explicit clicks to native macOS features.",
       "why": "Lets users add actions without code and lets the UI, hotkeys and the API run the same action.",
-      "tradeoffs": "Manifests are programs: shell actions run as the user, so API-installed extensions start disabled and secrets stay in the Keychain.",
+      "tradeoffs": "Manifests are programs: shell actions run as the user, so API-installed extensions start disabled and secrets stay in the Keychain. Unlike fixed buttons, saved paths and menu titles can go stale. Only unique menu commands can run.",
       "locations": [
         {
           "path": "Sources/Halo/src/features/Extensions/Extensions.swift",
@@ -87,11 +97,17 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/Extensions/Extensions.swift",
           "symbol": "ActionRunner.run"
+        },
+        {
+          "path": "Sources/Halo/src/features/Actions/QuickAction.swift",
+          "symbol": "QuickAction.run"
         }
       ],
       "verificationEvidence": [
         "Tests/HaloTests/AssistantTests.swift",
-        "Extensions/claude.json"
+        "Extensions/claude.json",
+        "docs/architecture.md",
+        "Tests/HaloTests/WorkspaceTests.swift"
       ]
     },
     {
@@ -101,8 +117,8 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/strategy-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "The Assistant enum (claude, grok, codex) supplies the provider-specific executable lookup, local CLI invocation and API request; AskSession picks one at run time.",
-      "why": "One Ask screen and session serve three providers and two routes without branching in the UI.",
+      "how": "The Assistant enum (claude, grok, codex) supplies the provider-specific executable lookup, local CLI invocation and API request; AskSession picks one at run time. AskSession also allows explicit on-device generation with Foundation Models.",
+      "why": "One screen can offer provider clients, their APIs and an independent on-device route without silent fallback.",
       "tradeoffs": "Adding a provider means touching every switch in the enum; acceptable for three, reconsider at many.",
       "locations": [
         {

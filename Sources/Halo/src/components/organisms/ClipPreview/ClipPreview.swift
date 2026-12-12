@@ -31,7 +31,8 @@ struct ClipPreview: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if let t = item.text {
-                        Text("\(t.count) characters · \(t.split(whereSeparator: \.isWhitespace).count) words")
+                        let count = t.split(whereSeparator: \.isWhitespace).count
+                        Text("\(t.count) characters · \(count) \(count == 1 ? "word" : "words")")
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                     }
                 }

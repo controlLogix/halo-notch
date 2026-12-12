@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import FoundationModels
 
 enum Assistant: String, CaseIterable {
     case claude = "Claude", grok = "Grok", codex = "Codex"
@@ -167,7 +168,14 @@ struct AskError: LocalizedError {
 final class AskSession: ObservableObject {
     static let shared = AskSession()
     @Published var provider: Assistant = .claude
-    @Published var useAPI = false
+    enum Route { case client, device, api }
+    @Published var route: Route = .client
+    var useAPI: Bool { route == .api }
+
+    var deviceReady: Bool {
+        if #available(macOS 26, *) { return SystemLanguageModel.default.isAvailable }
+        return false
+    }
     @Published var prompt = ""
     @Published var result: ActionResult?
     @Published var task: Task<Void, Never>?
@@ -184,7 +192,7 @@ final class AskSession: ObservableObject {
     func submit() {
         guard task == nil, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         result = nil
-        task = Task { [provider, useAPI, prompt] in
+        task = Task { [provider, route, prompt] in
             defer {
                 task = nil
                 if let result, !NotchState.shared.expanded, NotchState.shared.toast == nil {
@@ -197,7 +205,13 @@ final class AskSession: ObservableObject {
                 let answer: String
                 if Demo.on {
                     answer = "Demo only. No prompt was sent."
-                } else if useAPI {
+                } else if route == .device {
+                    guard #available(macOS 26, *), deviceReady else {
+                        throw AskError("Enable Apple Intelligence and wait for the model to finish downloading.")
+                    }
+                    let session = LanguageModelSession()
+                    answer = try await session.respond(to: prompt).content
+                } else if route == .api {
                     let request = try provider.request(prompt, key: Keychain.get(provider.account) ?? "", model: provider.model)
                     let session = URLSession(configuration: .ephemeral)
                     defer { session.invalidateAndCancel() }
@@ -222,5 +236,23 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)
+    }
+}
+
+/// Draft transforms are local and never submit a request.
+enum AskDraft: String, CaseIterable {
+    case summarize = "Summarize", explain = "Explain", rewrite = "Rewrite"
+
+    private var prefix: String {
+        switch self {
+        case .summarize: "Summarize the key points in this text.\n\n"
+        case .explain: "Explain this in plain language.\n\n"
+        case .rewrite: "Rewrite this for clarity while preserving the meaning.\n\n"
+        }
+    }
+
+    func apply(to input: String) -> String {
+        let previous = Self.allCases.first { input.hasPrefix($0.prefix) }
+        return prefix + input.dropFirst(previous?.prefix.count ?? 0)
     }
 }

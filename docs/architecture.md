@@ -20,6 +20,10 @@ provider APIs, and a loopback HTTP API for scripts.
 - **State:** each area has one `ObservableObject` store reached through `shared`; SwiftUI
   screens observe it.
 
+## Quick Actions and on-device processing
+
+NotchState holds an ordered list of QuickAction values in local preferences and an in-memory focus deadline. Only explicit user gestures invoke the actions. The local API can select the Actions tab but cannot invoke a quick action or open the camera. The camera window owns one video-only capture session, serializes hardware operations and stops on shutter or close. Vision handles image text recognition. Ask uses a new Foundation Models session for each on-device prompt and never switches to a provider automatically.
+
 ## Alternatives considered
 - Core library target plus a thin app target: a firmer boundary and tests without the app
   entry point, at the cost of `public` access control and more `Package.swift` work. Not worth
@@ -41,7 +45,7 @@ provider APIs, and a loopback HTTP API for scripts.
 
 ## Verification
 `swift build`, `swift test`, `scripts/bundle.sh`, then
-`build/Halo.app/Contents/MacOS/Halo --demo --open --tab <clipboard|shelf|ask|extensions>`
+`build/Halo.app/Contents/MacOS/Halo --demo --open --tab <clipboard|shelf|ask|extensions|actions>`
 for a visual check. `node .bytedesk/design-patterns/check.mjs check --root .` checks the
 pattern registry and review records.
 

@@ -6,13 +6,13 @@ final class NotchState: ObservableObject {
     static let shared = NotchState()
 
     enum Tab: String, CaseIterable, Identifiable {
-        case clipboard, shelf, ask, extensions
+        case clipboard, shelf, ask, extensions, actions
         var id: String { rawValue }
         var title: String {
-            switch self { case .clipboard: "Clipboard"; case .shelf: "Shelf"; case .ask: "Ask"; case .extensions: "Extensions" }
+            switch self { case .clipboard: "Clipboard"; case .shelf: "Shelf"; case .ask: "Ask"; case .extensions: "Extensions"; case .actions: "Actions" }
         }
         var icon: String {
-            switch self { case .clipboard: "doc.on.clipboard"; case .shelf: "tray.full"; case .ask: "sparkles"; case .extensions: "puzzlepiece.extension" }
+            switch self { case .clipboard: "doc.on.clipboard"; case .shelf: "tray.full"; case .ask: "sparkles"; case .extensions: "puzzlepiece.extension"; case .actions: "square.grid.2x2.fill" }
         }
     }
 
@@ -24,6 +24,15 @@ final class NotchState: ObservableObject {
         var tab: Tab?
     }
 
+    @Published var actions = QuickAction.load() {
+        didSet {
+            if !Demo.on, let data = try? JSONEncoder().encode(actions) {
+                UserDefaults.standard.set(data, forKey: QuickAction.storageKey)
+            }
+        }
+    }
+    @Published var keepOpen = false
+    @Published var focus = FocusCountdown()
     @Published var expanded = false
     @Published var tab: Tab = .clipboard
     @Published var toast: Toast?
@@ -60,7 +69,7 @@ final class NotchPanel: NSPanel {
 @MainActor
 final class NotchController {
     static let shared = NotchController()
-    static let expandedSize = CGSize(width: 700, height: 380)
+    static let expandedSize = CGSize(width: 780, height: 428)
 
     let state = NotchState.shared
     private(set) var panel: NotchPanel!
@@ -124,7 +133,7 @@ final class NotchController {
     private var notchHotRect: NSRect {
         let pf = panel.frame
         let ns = state.notchSize
-        var w = ns.width + (AskSession.shared.task == nil ? 24 : 82)
+        var w = ns.width + (state.focus.active ? 144 : AskSession.shared.task == nil ? 24 : 82)
         var h = ns.height + 6
         if state.toast != nil { w = ns.width + 280; h = ns.height + 44 }
         return NSRect(x: pf.midX - w / 2, y: pf.maxY - h, width: w, height: h)
@@ -136,6 +145,10 @@ final class NotchController {
     }
 
     private func tick() {
+        if state.focus.expired(at: Date()) {
+            state.focus = FocusCountdown()
+            state.showToast(icon: "checkmark.circle.fill", title: "Focus complete", body: "Time for a break")
+        }
         if Demo.on { panel.ignoresMouseEvents = false; return }
         let m = NSEvent.mouseLocation
         let buttonDown = NSEvent.pressedMouseButtons & 1 == 1
@@ -164,7 +177,7 @@ final class NotchController {
                 openedByKeyboard = false
             } else if state.tab == .ask && (AskSession.shared.task != nil || panel.firstResponder is NSTextView) {
                 leaveStart = nil
-            } else if !openedByKeyboard && !buttonDown {
+            } else if !state.keepOpen && !openedByKeyboard && !buttonDown {
                 if leaveStart == nil { leaveStart = Date() }
                 if Date().timeIntervalSince(leaveStart!) > 0.35 { collapse() }
             }
@@ -181,7 +194,7 @@ final class NotchController {
         if Demo.on { return }
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.state.expanded, !self.expandedRect.contains(NSEvent.mouseLocation) else { return }
+                guard let self, self.state.expanded, !self.state.keepOpen, !self.expandedRect.contains(NSEvent.mouseLocation) else { return }
                 self.collapse()
             }
         }) { monitors.append(m) }
@@ -221,7 +234,7 @@ final class NotchController {
         openedByKeyboard = viaKeyboard
         leaveStart = nil
         panel.ignoresMouseEvents = false
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) {
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88)) {
             state.expanded = true
             state.hovering = false
         }
@@ -231,14 +244,15 @@ final class NotchController {
         }
     }
 
-    func collapse() {
+    func collapse(restoreFocus: Bool = true) {
         guard state.expanded else { return }
+        state.keepOpen = false
         let wasKey = panel.isKeyWindow
-        withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) { state.expanded = false }
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .spring(response: 0.29, dampingFraction: 0.9)) { state.expanded = false }
         hoverStart = Date.distantFuture // don't immediately re-open while the pointer is still on the notch
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.hoverStart = nil }
         state.clipSelection = 0
-        if wasKey { state.previousApp?.activate() }
+        if wasKey && restoreFocus { state.previousApp?.activate() }
     }
 
     func toggle(tab: NotchState.Tab? = nil) {

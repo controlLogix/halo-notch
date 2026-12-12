@@ -5,7 +5,23 @@ struct AskView: View {
     @FocusState private var focused: Bool
     @State private var installed = Set<Assistant>()
     @State private var keyAvailable = false
-    private var ready: Bool { session.useAPI ? keyAvailable : installed.contains(provider) }
+    private var ready: Bool {
+        switch session.route {
+        case .device: session.deviceReady
+        case .client: installed.contains(provider)
+        case .api: keyAvailable
+        }
+    }
+    private var name: String {
+        session.route == .device ? "Apple Intelligence" : session.useAPI ? provider.apiName : provider.rawValue
+    }
+    private var connection: String {
+        switch session.route {
+        case .device: ready ? "On-device model ready" : "Apple Intelligence unavailable"
+        case .api: "\(provider.apiName) · \(provider.model)"
+        case .client: ready ? "\(provider.rawValue) CLI detected" : "Install \(provider.command) to continue"
+        }
+    }
 
     private func settings() {
         NotchController.shared.collapse()
@@ -21,14 +37,15 @@ struct AskView: View {
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Picker("Connection", selection: $session.useAPI) {
-                    Text("Local CLI").tag(false)
+                Picker("Connection", selection: Binding(get: { session.useAPI }, set: { session.route = $0 ? .api : .client })) {
+                    Text("Local").tag(false)
                     Text("API").tag(true)
                 }
                 .labelsHidden().pickerStyle(.segmented)
                 .padding(.bottom, 5)
                 ForEach(Assistant.allCases, id: \.self) { client in
                     Button {
+                        if !session.useAPI { session.route = .client }
                         session.provider = client
                     } label: {
                         HStack(spacing: 10) {
@@ -37,12 +54,25 @@ struct AskView: View {
                                 .frame(width: 22)
                             Text(session.useAPI ? client.apiName : client.rawValue)
                             Spacer()
-                            if provider == client { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                            if session.route != .device && provider == client { Image(systemName: "checkmark").foregroundStyle(.tint) }
                         }
                         .font(.system(size: 13, weight: .medium))
                         .padding(11).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).haloCard(selected: provider == client)
+                    .buttonStyle(.plain).haloCard(selected: session.route != .device && provider == client)
+                }
+                if !session.useAPI, #available(macOS 26, *) {
+                    Button { session.route = .device } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "apple.logo").frame(width: 22)
+                            Text("On device")
+                            Spacer()
+                            if session.route == .device { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                        }
+                        .font(.system(size: 13, weight: .medium))
+                        .padding(11).contentShape(Rectangle())
+                    }.buttonStyle(.plain).haloCard(selected: session.route == .device)
+                    .help("Use Apple Intelligence on this Mac")
                 }
                 Spacer()
                 Button(action: settings) {
@@ -50,11 +80,13 @@ struct AskView: View {
                 }
                 .buttonStyle(.haloGlass)
             }
-            .disabled(busy).frame(width: 164)
+            .padding(10).frame(width: 185)
+            .background(.black.opacity(0.16), in: RoundedRectangle(cornerRadius: 22))
+            .disabled(busy)
             VStack(spacing: 10) {
                 HStack {
                     Circle().fill(ready ? Color.mint : .orange).frame(width: 7, height: 7)
-                    Text(session.useAPI ? "\(provider.apiName) · \(provider.model)" : ready ? "\(provider.rawValue) CLI detected" : "Install \(provider.command) to continue")
+                    Text(connection)
                         .font(.system(size: 12, weight: .semibold)).lineLimit(1)
                     Spacer()
                     if session.useAPI && !keyAvailable {
@@ -73,21 +105,38 @@ struct AskView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                         }
                     } else if busy {
-                        ProgressView("Waiting for \(session.useAPI ? provider.apiName : provider.rawValue)…").controlSize(.small)
+                        ProgressView("Waiting for \(name)…").controlSize(.small)
                     } else {
                         VStack(spacing: 10) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 28, weight: .medium))
-                                .foregroundStyle(.linearGradient(colors: [.white, .mint, .cyan], startPoint: .top, endPoint: .bottomTrailing))
-                            Text("Ask \(session.useAPI ? provider.apiName : provider.rawValue)")
-                                .font(.system(size: 19, weight: .semibold, design: .rounded))
-                            Text(session.useAPI ? "Uses your API key. Usage may incur charges." : "Uses your installed client. Prompts may go to the cloud.")
+                            ZStack {
+                                Circle().fill(.mint.opacity(0.18)).blur(radius: 12)
+                                ForEach(0..<6) { i in
+                                    Ellipse()
+                                        .stroke(AngularGradient(colors: [.mint, .cyan, .indigo, .mint], center: .center),
+                                                lineWidth: 1.3)
+                                        .frame(width: 74, height: 46)
+                                        .rotationEffect(.degrees(Double(i) * 30))
+                                }
+                                Image(systemName: "sparkles").font(.system(size: 19, weight: .medium))
+                            }.frame(width: 78, height: 78).accessibilityHidden(true)
+                            Text("Ask \(name)")
+                                .font(.system(size: 22, weight: .bold, design: .rounded))
+                            Text(session.route == .device ? (ready ? "Runs on this Mac using Apple Intelligence." : "Enable Apple Intelligence in System Settings to use this model.") : session.useAPI ? "Uses your API key. Usage may incur charges." : "Uses your installed client. Prompts may go to the cloud.")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
+                            HStack {
+                                ForEach(AskDraft.allCases, id: \.self) { action in
+                                    Button(action.rawValue) {
+                                        session.prompt = action.apply(to: session.prompt)
+                                        focused = true
+                                    }.buttonStyle(.haloGlass)
+                                }
+                            }.padding(.top, 3)
                         }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+                .background(RadialGradient(colors: [.mint.opacity(0.10), .clear], center: .center, startRadius: 0, endRadius: 195))
+                .background(.black.opacity(0.12), in: RoundedRectangle(cornerRadius: 22))
                 HStack(spacing: 8) {
                     TextField("Write a prompt…", text: $session.prompt, axis: .vertical)
                         .textFieldStyle(.plain).lineLimit(1...3).focused($focused).disabled(busy)
@@ -110,7 +159,7 @@ struct AskView: View {
                                       !ready)
                     }
                 }
-                .buttonStyle(.haloGlass).padding(9).haloCard()
+                .buttonStyle(.haloGlass).padding(10).haloGlass(RoundedRectangle(cornerRadius: 20))
                 HStack {
                     Text("⌘↩  Send").foregroundStyle(.secondary)
                     Spacer()
@@ -123,7 +172,7 @@ struct AskView: View {
             }
         }
         .onChange(of: session.provider) { session.result = nil; refreshKey() }
-        .onChange(of: session.useAPI) { session.result = nil; refreshKey() }
+        .onChange(of: session.route) { session.result = nil; refreshKey() }
         .onAppear { focused = true; refreshKey() }
         .task {
             installed = await Task.detached {

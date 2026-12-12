@@ -16,7 +16,7 @@ Halo listens on `http://127.0.0.1:48620` (change the port in Settings › API).
 | `GET /v1/shelf` | | Dropped files and recent captures |
 | `POST /v1/shelf` | `{ "path" }` or `{ "paths": [] }` | Adds files to the shelf |
 | `POST /v1/notify` | `{ "title", "body", "icon", "seconds" }` | Shows a notch alert. `icon` is an SF Symbol |
-| `POST /v1/open` | `{ "tab": "clipboard" \| "shelf" \| "ask" \| "extensions" }` | Opens the notch |
+| `POST /v1/open` | `{ "tab": "clipboard" \| "shelf" \| "ask" \| "extensions" \| "actions" }` | Opens the notch |
 | `GET /v1/extensions` | | Extensions, whether they're on, and their actions |
 | `POST /v1/extensions` | an extension manifest | Installs it, turned off |
 | `POST /v1/extensions/{id}/actions/{action}` | `{ "input" }` | Runs an action, returns `{ "output", "error" }` |

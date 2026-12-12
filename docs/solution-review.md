@@ -30,7 +30,7 @@ the selected manifest directly.
 | Grok Build | Private prompt file, one turn, web search and subagents disabled | [xAI Chat Completions](https://docs.x.ai/developers/models) | `grok-4.3` |
 | Codex | Stdin, ephemeral read-only execution, ignores user config and project rules | [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | `gpt-4.1-mini` |
 
-The local route starts a fixed executable without a shell in a private temporary directory.
+The CLI route starts a fixed executable without a shell in a private temporary directory.
 Halo removes the temporary files on return. Clients still have their own authentication,
 configuration and permission models. A read-only client can still read files. Use a direct
 API when the provider should receive just the typed request without a local coding agent.
@@ -47,6 +47,8 @@ Run `swift test` for isolated client fixtures, template substitution, provider r
 responses, cancellation, timeouts and loopback parsing. Run `scripts/bundle.sh` to build
 the signed app. Launch `build/Halo.app/Contents/MacOS/Halo --demo --open --tab ask` to
 inspect the layout. Demo Ask returns a sample response without contacting a provider.
+
+The On device route uses the Apple Foundation Models framework independently of the CLI and provider accounts. System availability gates submission.
 
 For release testing, check both a notched display and an external display. Verify that Esc
 returns focus, closing and reopening preserves an in-flight request, a missing key produces

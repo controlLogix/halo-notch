@@ -8,6 +8,7 @@ let package = Package(
         .executableTarget(
             name: "Halo",
             path: "Sources/Halo",
+            exclude: ["atoms", "molecules", "organisms", "templates"].map { "src/components/\($0)/README.md" },
             linkerSettings: [
                 .linkedFramework("Carbon"),
                 .linkedFramework("QuickLookThumbnailing"),

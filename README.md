@@ -1,7 +1,7 @@
 # Halo
 
 **A free, open-source notch utility for macOS.** Hover over the notch (or press a shortcut) and it opens
-into a panel with your clipboard, recent captures, a file shelf, and Ask for Claude, Grok or Codex.
+into a panel with your clipboard, recent captures, a file shelf, custom actions and Ask for Claude, Grok, Codex or Apple Intelligence.
 Extensions connect to Slack, Discord, Teams, Neon, GitHub
 and any HTTP API or shell command you like.
 
@@ -18,16 +18,32 @@ Halo stores history in `~/Library/Application Support/Halo`. AI clients and exte
 
 ## Features
 
+**Quick Actions (⌃⌘K)**
+
+![Actions in Halo](docs/screenshots/actions.png)
+
+Open **Settings → Actions → Add action**. Pick an action, choose its title and symbol, then save.
+Use the arrows to move your two favorites into the toolbar. [See the editor](docs/screenshots/editor.png).
+
+- **Camera** opens a live preview after permission. Use Space or Take Photo, then Retake or Save Photo. Closing the window discards any unsaved image. Halo never requests microphone access.
+- Open an app, file, folder, website or registered app link. Only add trusted links. Action definitions live in local preferences, so keep credentials out of them.
+- **Run shortcut** lists saved Apple Shortcuts. To use a system or app action exposed through Shortcuts, create a shortcut there and select it in Halo.
+- **App menu command** uses Accessibility to browse a running app’s menus. Choose a unique command and keep that app running. Dynamic, hidden or ambiguous items may be unavailable. Clicking the button executes the saved command in that app’s current window.
+- The toolbar’s pin keeps the panel open until you unpin it or press Escape. Focus starts a 5, 15, 25 or 50 minute countdown. Pause or end it from the same menu. Closing the panel keeps time visible by the notch.
+
 **Ask (⌃⌘J)**
 
-Choose **Local CLI** to use an installed, signed-in Claude Code, Grok Build or Codex client.
+Choose **Local** to use an installed, signed-in Claude Code, Grok Build or Codex client.
 Halo checks common installation folders and its PATH. Detection means it found an executable.
 Sign in using Terminal first. A desktop app alone may not provide a command-line client.
 Local clients can use cloud services, account quotas, and their own permissions.
 
+Choose **On device** on macOS 26 or later to use the [Apple Intelligence text model](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel) when available.
+Summarize, Explain and Rewrite prepare editable drafts without submitting them.
+
 Choose **API** for Anthropic, xAI or OpenAI. Save a key and model in **Settings → Ask**.
 Keys live in Keychain separately from editable extensions. Provider billing applies.
-Ask starts in Local CLI mode each launch and never changes routes on failure.
+Ask starts in Local mode each launch and never changes routes on failure.
 
 Type a question or append clipboard text explicitly. Right-click a text clip and choose
 **Explain in Ask…** to prepare a draft. Review it, then press ⌘Return to send.
@@ -36,6 +52,7 @@ and Clear removes the current draft and reply. Each send is independent.
 See the [integration review](docs/solution-review.md) for coverage and limitations.
 
 **Clipboard history**
+- Copy text from an image using on-device recognition or send a text draft to Ask for review.
 - Text, links, images, files and colours, with search and filters (All, Pinned, Text, Links, Images, Files).
 - Click, Return or ⌘1–9 pastes straight into the app you were using (needs Accessibility permission);
   ⇧Return pastes as plain text.
@@ -45,12 +62,14 @@ See the [integration review](docs/solution-review.md) for coverage and limitatio
 - Duplicates move to the top instead of piling up.
 
 **Shelf, screenshots and recordings**
+- Click Add Files to browse. Right-click a capture to keep it on the shelf or copy text from an image.
 - Drag files onto the notch to park them, then drag them out to any app. The shelf survives restarts.
 - New screenshots and screen recordings appear automatically, with a notch alert when one is saved.
 - Capture an area or window, or open the system recorder, from the notch.
 - Quick Look thumbnails, AirDrop, Share, Copy, Reveal and Move to Trash on every item.
 
 **Extensions**
+- Search with ⌘F, switch using ↑ and ↓, and retry failed actions. Review the active action before using ⌘Return with a draft.
 - An extension is one JSON file. Actions can call any HTTP API, run a shell command, open a URL,
   copy text or show a notch alert. Widgets refresh on a timer.
 - Secrets (API keys, webhook URLs) live in the macOS Keychain, never in the files.
@@ -69,7 +88,7 @@ See the [integration review](docs/solution-review.md) for coverage and limitatio
 
 ## Install
 
-Requires macOS 14 or later and Xcode 16+ (Swift 5.10+) to build.
+Requires macOS 14 or later and Xcode 26 or later to build.
 
 ```bash
 git clone https://github.com/controlLogix/halo-notch.git
@@ -90,6 +109,7 @@ For pasting straight into apps, allow Halo in **System Settings › Privacy & Se
 | ⌃⌘S | Shelf |
 | ⌃⌘J | Ask |
 | ⌃⌘E | Extensions |
+| ⌃⌘K | Quick Actions |
 | ↑ ↓ / Return / ⌘1–9 | Pick and paste a clipboard item |
 | Esc | Close |
 
@@ -124,7 +144,8 @@ Sources/Halo/
     Notch/             the panel over the notch, hover and keyboard handling, shared state
     Clipboard/         clipboard capture, history, persistence
     Shelf/             dropped files, screenshot folder watcher, thumbnails
-    Ask/               Claude, Grok and Codex through a local CLI or their APIs
+    Actions/           camera, menu commands, Shortcuts and launch targets
+    Ask/               on-device model, signed-in AI clients and provider APIs
     Extensions/        manifest format, loader, action runner (http, shell, open, copy, notify)
     API/               local HTTP API
     Support/           paths, preferences, hotkeys, Keychain, paste

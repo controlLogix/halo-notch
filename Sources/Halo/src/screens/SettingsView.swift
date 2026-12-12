@@ -2,10 +2,10 @@ import SwiftUI
 import ServiceManagement
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general = "General", clipboard = "Clipboard", ask = "Ask", extensions = "Extensions", api = "API"
+    case general = "General", actions = "Actions", clipboard = "Clipboard", ask = "Ask", extensions = "Extensions", api = "API"
     var id: String { rawValue }
     var icon: String {
-        switch self { case .general: "gearshape"; case .clipboard: "doc.on.clipboard"; case .ask: "sparkles"; case .extensions: "puzzlepiece.extension"; case .api: "network" }
+        switch self { case .general: "gearshape"; case .actions: "square.grid.2x2.fill"; case .clipboard: "doc.on.clipboard"; case .ask: "sparkles"; case .extensions: "puzzlepiece.extension"; case .api: "network" }
     }
 }
 
@@ -17,9 +17,10 @@ enum SettingsWindow {
     static func show(tab: SettingsTab = .general) {
         selection.tab = tab
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 520),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 750, height: 600),
                              styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
+            if Demo.on { w.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 4) }
             w.title = "Halo Settings"
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
@@ -40,14 +41,15 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(SettingsTab.allCases, selection: Binding(get: { sel.tab }, set: { if let v = $0 { sel.tab = v } })) { t in
-                Label(t.rawValue, systemImage: t.icon).tag(t)
+                Label(t.rawValue, systemImage: t.icon).padding(.vertical, 4).tag(t)
             }
-            .navigationSplitViewColumnWidth(160)
+            .navigationSplitViewColumnWidth(172)
         } detail: {
             ScrollView {
                 Group {
                     switch sel.tab {
                     case .general: GeneralSettings()
+                    case .actions: ActionsSettings()
                     case .clipboard: ClipboardSettings()
                     case .ask: AskSettings()
                     case .extensions: ExtensionSettings()
@@ -88,6 +90,7 @@ struct GeneralSettings: View {
             Section("Shortcuts") {
                 LabeledContent("Open clipboard", value: "⌃⌘V")
                 LabeledContent("Open shelf", value: "⌃⌘S")
+                LabeledContent("Open actions", value: "⌃⌘K")
                 LabeledContent("Open Ask", value: "⌃⌘J")
                 LabeledContent("Open extensions", value: "⌃⌘E")
             }

@@ -17,8 +17,12 @@ struct ClipboardView: View {
                         .textFieldStyle(.plain)
                         .focused($searchFocused)
                         .onChange(of: state.clipQuery) { _, _ in state.clipSelection = 0 }
+                    if !state.clipQuery.isEmpty {
+                        Button { state.clipQuery = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).accessibilityLabel("Clear search")
+                    }
                 }
-                .padding(.horizontal, 10).padding(.vertical, 6)
+                .padding(.horizontal, 12).padding(.vertical, 9)
                 .frame(minWidth: 150, maxWidth: .infinity)
                 .haloGlass(Capsule())
 
@@ -32,7 +36,7 @@ struct ClipboardView: View {
                             } label: {
                                 Text(f.rawValue)
                                     .font(.system(size: 11, weight: state.clipFilter == f ? .semibold : .regular))
-                                    .padding(.horizontal, 8).padding(.vertical, 5)
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
                                     .fixedSize()
                             }
                             .buttonStyle(.plain)
@@ -41,7 +45,7 @@ struct ClipboardView: View {
                         }
                     }
                 }
-                .fixedSize()
+                .padding(3).haloGlass(Capsule()).fixedSize()
 
                 Menu {
                     Toggle("Pause recording", isOn: $store.paused)
@@ -78,16 +82,41 @@ struct ClipboardView: View {
                                         .onTapGesture { NotchController.shared.use(item) }
                                 }
                             }
-                            .padding(2).padding(.trailing, 6)
+                            .padding(2).padding(.trailing, 6).padding(.bottom, 16)
                         }
+                        .mask(LinearGradient(stops: [.init(color: .white, location: 0.94), .init(color: .clear, location: 1)],
+                                             startPoint: .top, endPoint: .bottom))
                         .onChange(of: state.clipSelection) { _, i in
                             if clips.indices.contains(i) { withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(clips[i].id) } }
                         }
                     }
                     .frame(maxWidth: .infinity)
 
-                    ClipPreview(item: selected)
-                        .frame(width: 250)
+                    VStack(spacing: 9) {
+                        ClipPreview(item: selected)
+                        if let selected {
+                            HStack(spacing: 7) {
+                                Button { store.copy(selected) } label: { Label("Copy", systemImage: "doc.on.doc") }
+                                if let text = selected.text {
+                                    Button {
+                                        AskSession.shared.prompt = text
+                                        AskSession.shared.result = nil
+                                        NotchController.shared.expand(tab: .ask, viaKeyboard: true)
+                                    } label: { Label("Ask", systemImage: "sparkles") }
+                                    .disabled(AskSession.shared.task != nil)
+                                } else if let url = selected.imageURL {
+                                    Button { TextRecognition.copy(from: url) } label: {
+                                        Label("Copy text", systemImage: "text.viewfinder")
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                                Button { NotchController.shared.use(selected) } label: {
+                                    Label("Paste", systemImage: "return")
+                                }.buttonStyle(.haloGlassProminent)
+                            }.buttonStyle(.haloGlass)
+                        }
+                    }
+                    .frame(width: 292)
                 }
             }
 
@@ -97,8 +126,14 @@ struct ClipboardView: View {
                 KeyHint(key: "⌘1–9", action: "quick paste")
                 KeyHint(key: "esc", action: "close")
                 Spacer()
-                Text("\(store.items.count) items").font(.system(size: 10)).foregroundStyle(.secondary)
+                if store.paused && !Demo.on {
+                    Button("Recording paused · Resume") { store.paused = false }.buttonStyle(.plain).foregroundStyle(.orange)
+                }
+                Text("\(clips.count) items").font(.system(size: 10)).foregroundStyle(.secondary)
             }
+        }
+        .onChange(of: clips.map(\.id)) { _, ids in
+            state.clipSelection = min(state.clipSelection, max(0, ids.count - 1))
         }
         .onChange(of: state.searchFocusToken) { _, _ in searchFocused = true }
         .onAppear { if state.searchFocusToken > 0 { searchFocused = true } }

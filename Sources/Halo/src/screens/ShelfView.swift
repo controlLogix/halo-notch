@@ -5,6 +5,18 @@ struct ShelfView: View {
     var dropTargeted: Bool
     @ObservedObject var shelf = ShelfStore.shared
 
+    private func chooseFiles() {
+        let picker = NSOpenPanel()
+        picker.allowsMultipleSelection = true
+        picker.canChooseDirectories = true
+        NotchController.shared.collapse()
+        NSApp.activate(ignoringOtherApps: true)
+        picker.begin { response in
+            if response == .OK { shelf.add(urls: picker.urls) }
+            NotchController.shared.expand(tab: .shelf, viaKeyboard: true)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             section("Recent captures", trailing: AnyView(HStack(spacing: 6) {
@@ -20,13 +32,25 @@ struct ShelfView: View {
                 }
             }
 
-            section("File shelf", trailing: AnyView(Group {
+            section("File shelf", trailing: AnyView(HStack {
+                Button(action: chooseFiles) { Label("Add files", systemImage: "plus") }.buttonStyle(.haloGlass)
                 if !shelf.dropped.isEmpty { Button("Clear") { shelf.clearDropped() }.buttonStyle(.haloGlass) }
             })) {
                 if shelf.dropped.isEmpty {
-                    empty("Drag files onto the notch to keep them here, then drag them out anywhere")
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [5]))
-                            .foregroundStyle(dropTargeted ? Color.accentColor : .white.opacity(0.25)))
+                    Button(action: chooseFiles) {
+                        VStack(spacing: 7) {
+                            Image(systemName: dropTargeted ? "tray.and.arrow.down.fill" : "square.stack.3d.up.fill")
+                                .font(.system(size: 28)).foregroundStyle(.tint)
+                            Text(dropTargeted ? "Release to add files" : "Drop files here or click to browse")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text("Drag them out to share anytime").font(.caption).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.tint.opacity(dropTargeted ? 0.18 : 0.05), in: RoundedRectangle(cornerRadius: 21))
+                        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
+                            .foregroundStyle(.tint.opacity(dropTargeted ? 1 : 0.44)))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 } else {
                     tiles(shelf.dropped, removable: true)
                 }
@@ -37,7 +61,7 @@ struct ShelfView: View {
     private func section<C: View>(_ title: String, trailing: AnyView, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(.system(size: 13, weight: .semibold, design: .rounded))
+                Text(title).font(.system(size: 15, weight: .semibold, design: .rounded))
                 Spacer()
                 trailing
             }
@@ -59,7 +83,7 @@ struct ShelfView: View {
         }
         .mask(LinearGradient(stops: [.init(color: .white, location: 0.95), .init(color: .clear, location: 1)],
                              startPoint: .leading, endPoint: .trailing))
-        .frame(height: 112)
+        .frame(height: 124)
     }
 }
 
@@ -81,9 +105,9 @@ struct ShelfTile: View {
                     Image(systemName: "play.circle.fill").font(.system(size: 22)).shadow(radius: 3)
                 }
             }
-            .frame(width: 120, height: 76)
+            .frame(width: 138, height: 86)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            Text(file.name.hasPrefix("Screenshot ") ? String(file.name.dropFirst(11)) : file.name).font(.system(size: 10)).lineLimit(1).truncationMode(.middle).frame(width: 120)
+            Text(file.name.hasPrefix("Screenshot ") ? String(file.name.dropFirst(11)) : file.name).font(.system(size: 10)).lineLimit(1).truncationMode(.middle).frame(width: 138)
         }
         .padding(6)
         .scaleEffect(hovering ? 1.025 : 1)
@@ -96,6 +120,10 @@ struct ShelfTile: View {
         .onTapGesture(count: 2) { NSWorkspace.shared.open(file.url) }
         .contextMenu {
             Button("Open") { NSWorkspace.shared.open(file.url) }
+            if !removable { Button("Keep on shelf") { ShelfStore.shared.add(urls: [file.url]) } }
+            if UTType(filenameExtension: file.url.pathExtension)?.conforms(to: .image) == true {
+                Button("Copy text from image") { TextRecognition.copy(from: file.url) }
+            }
             Button("Copy") { ShelfStore.shared.copyToClipboard(file) }
             Button("Reveal in Finder") { revealInFinder(file.url) }
             Button("Share…") { share(file.url) }

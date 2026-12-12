@@ -3,6 +3,10 @@
 State as of 2026-12-12. Start a new Claude Code session with `~/GitHub/halo-notch` as the project folder;
 `CLAUDE.md` there carries the working rules.
 
+## Version 0.2.0 update
+
+The current [README](README.md) covers all five tabs, Quick Actions, the camera, timer, on-device recognition and Ask. Use `--demo --action-settings` to inspect the editor. The earlier notes below describe the original build. Hardware camera capture and permissions still need an interactive check.
+
 ## What exists
 - **Repo:** `~/GitHub/halo-notch` locally, public at `github.com/controlLogix/halo-notch` (MIT).
 - **Installed:** `~/Applications/Halo.app` (ad-hoc signed, menu bar icon, no Dock icon). Data in
@@ -50,7 +54,7 @@ State as of 2026-12-12. Start a new Claude Code session with `~/GitHub/halo-notc
 7. Tests: unit tests for `ActionRunner.extract`, `HTTPRequest` parsing and clipboard dedupe.
 
 ## Gotchas
-- `screencapture -R` takes points. The panel sits at x 514–1214, y 0–380 pt on the built-in display.
+- `screencapture -R` takes points. The panel sits at x 474–1254, y 0–428 pt on the built-in display.
 - Two instances can run (real + `--demo`); demo uses port 48621 and a temp folder.
 - The panel ignores mouse events whenever it's closed and the pointer isn't on the notch, so it
   never blocks the menu bar.

@@ -7,15 +7,15 @@ Native macOS notch utility. Swift Package (no Xcode project), SwiftUI views insi
 - `swift build` — debug build (fast compile check).
 - `scripts/bundle.sh` — release `build/Halo.app`, ad-hoc signed. `--install` copies it to
   `~/Applications` and relaunches.
-- `build/Halo.app/Contents/MacOS/Halo --demo --open --tab clipboard|shelf|extensions` — sample data in a
+- `build/Halo.app/Contents/MacOS/Halo --demo --open --tab clipboard|shelf|ask|extensions|actions` — sample data in a
   temp folder, neutral backdrop, API on port 48621. Use it for screenshots and UI checks; it never
   touches the real history.
-- Toolchain on the dev Mac: Swift 6.2 / Xcode 26.1, macOS 27. Package uses tools 5.10 (Swift 5 mode)
+- Toolchain on the dev Mac: Swift 6.4 / Xcode 27.2, macOS 27. Package uses tools 5.10 (Swift 5 mode)
   to avoid strict-concurrency churn; keep it that way unless migrating deliberately.
 
 ## Verifying UI changes
-- Screenshot the notch area: `screencapture -x -R 494,0,740,390 out.png` (points, not pixels; the
-  panel is 700x380 pt centred at the top of a 1728-pt-wide screen).
+- Screenshot the notch area: `screencapture -x -R 454,0,820,440 out.png` (points, not pixels; the
+  panel is 780x428 pt centred at the top of a 1728-pt-wide screen).
 - Drive the app through the local API (`scripts/halo open shelf`) instead of clicking.
 - Never put captures of the real screen in the repo — they include personal windows. Only `--demo`
   captures go in `docs/screenshots/`.

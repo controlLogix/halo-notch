@@ -12,7 +12,9 @@ flowchart LR
   Stores[Feature stores<br/>HALO-SGL-001 Singleton] -->|HALO-OBS-001 Observer| Screens[SwiftUI screens]
   Screens --> Components[Atomic components]
   Screens -->|run action| Commands[HALO-CMD-001 Command<br/>extension actions]
-  Screens -->|ask| Providers[HALO-STR-001 Strategy<br/>Claude, Grok, Codex]
+  Screens -->|click| QuickActions[HALO-CMD-001 Quick Actions]
+  QuickActions --> Native[Camera, apps and Shortcuts]
+  Screens -->|ask| Providers[HALO-STR-001 Strategy<br/>Claude, Grok, Codex, Apple Intelligence]
   Commands --> Secrets[HALO-FAC-001 Facade<br/>Keychain]
   Providers --> Secrets
 ```
@@ -34,6 +36,8 @@ Scripts --> Stores : HALO-CHA-001 Channel Adapter
 Stores --> Screens : HALO-OBS-001 Observer
 Screens --> Components
 Screens --> Commands
+Screens --> [Quick Actions] : HALO-CMD-001
+[Quick Actions] --> [macOS]
 Screens --> Providers
 Commands --> Secrets
 Providers --> Secrets
@@ -53,6 +57,12 @@ classDiagram
   class ShelfStore { <<HALO-EDC-001>> +shared }
   class LocalAPIServer { <<HALO-CHA-001, HALO-SGL-001>> +handle() }
   class Keychain { <<HALO-FAC-001>> +get() +set() }
+  class QuickAction { <<HALO-CMD-001>> +run() }
+  class CameraCapture { <<HALO-OBS-001>> +photo }
+  class CameraWindow { <<HALO-SGL-001>> +show() }
+  NotchState --> QuickAction
+  CameraWindow --> CameraCapture
+  AskSession --> SystemLanguageModel
   AskSession --> Assistant
   ExtensionManager --> ActionRunner
   ActionRunner --> Keychain
@@ -73,6 +83,12 @@ class ActionRunner <<HALO-CMD-001>>
 class ShelfStore <<HALO-EDC-001>>
 class LocalAPIServer <<HALO-CHA-001, HALO-SGL-001>>
 class Keychain <<HALO-FAC-001>>
+class QuickAction <<HALO-CMD-001>>
+class CameraCapture <<HALO-OBS-001>>
+class CameraWindow <<HALO-SGL-001>>
+NotchState --> QuickAction
+CameraWindow --> CameraCapture
+AskSession --> SystemLanguageModel
 AskSession --> Assistant
 ExtensionManager --> ActionRunner
 ActionRunner --> Keychain
