@@ -1,0 +1,298 @@
+:root {
+  color-scheme: dark;
+  --accent: #63ead4;
+  font:
+    14px "Segoe UI",
+    system-ui,
+    sans-serif;
+  color: #f2f4ff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: transparent;
+}
+main,
+#pill {
+  background:
+    radial-gradient(
+      ellipse at bottom left,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(ellipse at right, #272043, transparent 66%), #080c17;
+  border: 1px solid #ffffff35;
+  border-top: 0;
+  border-radius: 0 0 34px 34px;
+}
+main {
+  height: 100vh;
+  padding: 16px 24px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#pill {
+  display: none;
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 700;
+}
+body.small #pill {
+  display: flex;
+}
+body.small main,
+[hidden] {
+  display: none !important;
+}
+header,
+nav,
+.bar,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  flex-wrap: wrap;
+}
+header img {
+  width: 44px;
+}
+#pill img {
+  width: 25px;
+}
+nav {
+  border-radius: 28px;
+  background: #ffffff0a;
+  padding: 4px;
+  gap: 2px;
+  margin-right: auto;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: #ffffff0d;
+  border: 1px solid #ffffff1a;
+  padding: 9px 13px;
+  border-radius: 18px;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+}
+button:hover {
+  background: #ffffff22;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+nav button {
+  background: transparent;
+  border: 1px solid transparent;
+}
+button[aria-current="true"],
+.primary {
+  background: color-mix(in srgb, var(--accent) 21%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+}
+input,
+textarea,
+select {
+  background: #0b1020;
+}
+textarea {
+  resize: none;
+}
+input,
+textarea,
+h2,
+.row > span {
+  flex: 1;
+}
+h1,
+h2,
+p {
+  margin: 8px 0;
+}
+h2 {
+  font-size: 21px;
+}
+p,
+footer,
+small {
+  color: #b7c1dc;
+  line-height: 1.5;
+}
+#pages {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#ask {
+  height: 100%;
+}
+.bar {
+  flex-wrap: wrap;
+}
+.row,
+details {
+  padding: 12px;
+  background: #ffffff09;
+  border-radius: 16px;
+  margin-bottom: 6px;
+  border: 1px solid #ffffff0d;
+}
+.row > span {
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  max-height: 3em;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 5px;
+}
+#answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  border-radius: 22px;
+  background: #0003;
+  gap: 16px;
+}
+#welcome {
+  text-align: center;
+}
+#welcome img {
+  width: 88px;
+}
+#reply {
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-height: 100%;
+  margin: 0;
+  font: inherit;
+  line-height: 1.6;
+  user-select: text;
+}
+#preview {
+  max-width: 48%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+#tiles,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 12px;
+}
+#tiles button {
+  min-height: 108px;
+  text-align: left;
+  font-size: 16px;
+  background: linear-gradient(140deg, #ffffff10, #ffffff05);
+}
+#tiles button:hover {
+  border-color: var(--accent);
+}
+#tiles b {
+  display: block;
+  font-size: 24px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+dialog {
+  width: min(780px, 96vw);
+  max-height: 94vh;
+  overflow: auto;
+  background: #111629;
+  border: 1px solid #ffffff30;
+  border-radius: 22px;
+  color: white;
+}
+dialog::backdrop {
+  background: #030611cb;
+}
+#modal {
+  padding-top: 10px;
+}
+.grid img,
+video,
+canvas,
+.large {
+  width: 100%;
+  max-height: 330px;
+  object-fit: contain;
+}
+canvas {
+  cursor: crosshair;
+  max-height: none;
+  touch-action: none;
+}
+.thumb {
+  width: 72px;
+  height: 46px;
+  object-fit: contain;
+}
+footer {
+  height: 21px;
+  overflow: auto;
+  font-size: 12px;
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 800px) {
+  button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  main {
+    padding: 8px;
+  }
+  header {
+    gap: 2px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  main,
+  #pill,
+  dialog {
+    background: #050712;
+  }
+  button,
+  input,
+  select {
+    border-color: #aaa;
+  }
+  p,
+  small,
+  footer {
+    color: white;
+  }
+}

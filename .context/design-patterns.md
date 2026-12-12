@@ -15,7 +15,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/observer-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "Each store is an ObservableObject with @Published state; SwiftUI screens subscribe with @ObservedObject or @EnvironmentObject and redraw on change. CameraCapture publishes permission errors, readiness and photo data to CameraScreen.",
+      "how": "Each store is an ObservableObject with @Published state; SwiftUI screens subscribe with @ObservedObject or @EnvironmentObject and redraw on change. CameraCapture publishes permission errors, readiness and photo data to CameraScreen. The desktop workspace signals the renderer to reload local presentation data. A refresh requires an IPC round trip.",
       "why": "Keeps screens free of manual refresh code; the clipboard poller, folder watchers and API all change state the same way.",
       "tradeoffs": "Any @Published change redraws every observing screen; fine at this size, but large histories need care (lazy stacks are used).",
       "locations": [
@@ -34,12 +34,17 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/Actions/CameraCapture.swift",
           "symbol": "CameraCapture"
+        },
+        {
+          "path": "Desktop/src/features/workspace.cjs",
+          "symbol": "refresh"
         }
       ],
       "verificationEvidence": [
         "Sources/Halo/src/screens/ClipboardView.swift",
         "Tests/HaloTests/AssistantTests.swift",
-        "docs/architecture.md"
+        "docs/architecture.md",
+        "Desktop/README.md"
       ]
     },
     {
@@ -86,7 +91,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/command-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "Extension actions are JSON command objects (ExtAction with a RunSpec); ActionRunner executes them by type (http, shell, open, copy, notify) with input, clipboard and secrets substituted once. QuickAction stores an ordered, editable command list and dispatches explicit clicks to native macOS features.",
+      "how": "Extension actions are JSON command objects (ExtAction with a RunSpec); ActionRunner executes them by type (http, shell, open, copy, notify) with input, clipboard and secrets substituted once. QuickAction stores an ordered, editable command list and dispatches explicit clicks to native macOS features. Windows and Linux dispatch shared manifests through the desktop workspace. Shell syntax varies by OS.",
       "why": "Lets users add actions without code and lets the UI, hotkeys and the API run the same action.",
       "tradeoffs": "Manifests are programs: shell actions run as the user, so API-installed extensions start disabled and secrets stay in the Keychain. Unlike fixed buttons, saved paths and menu titles can go stale. Only unique menu commands can run.",
       "locations": [
@@ -101,13 +106,18 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/Actions/QuickAction.swift",
           "symbol": "QuickAction.run"
+        },
+        {
+          "path": "Desktop/src/features/workspace.cjs",
+          "symbol": "run"
         }
       ],
       "verificationEvidence": [
         "Tests/HaloTests/AssistantTests.swift",
         "Extensions/claude.json",
         "docs/architecture.md",
-        "Tests/HaloTests/WorkspaceTests.swift"
+        "Tests/HaloTests/WorkspaceTests.swift",
+        "Desktop/README.md"
       ]
     },
     {
@@ -117,7 +127,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/strategy-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "The Assistant enum (claude, grok, codex) supplies the provider-specific executable lookup, local CLI invocation and API request; AskSession picks one at run time. AskSession also allows explicit on-device generation with Foundation Models. ScreenContext prepares a reviewed attachment as text or JPEG for that route.",
+      "how": "The Assistant enum (claude, grok, codex) supplies the provider-specific executable lookup, local CLI invocation and API request; AskSession picks one at run time. AskSession also allows explicit on-device generation with Foundation Models. ScreenContext prepares a reviewed attachment as text or JPEG for that route. The desktop client chooses a CLI or HTTP provider explicitly. Grok CLI images require a different route.",
       "why": "One screen can offer provider clients, their APIs and an independent on-device route without silent fallback.",
       "tradeoffs": "Adding a provider means touching every switch in the enum; acceptable for three, reconsider at many. OCR routes lose visual layout.",
       "locations": [
@@ -132,11 +142,16 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/Ask/ScreenContext.swift",
           "symbol": "ScreenContext.prepare"
+        },
+        {
+          "path": "Desktop/src/features/clients.cjs",
+          "symbol": "ask"
         }
       ],
       "verificationEvidence": [
         "Tests/HaloTests/ScreenContextTests.swift",
-        "Tests/HaloTests/AssistantTests.swift"
+        "Tests/HaloTests/AssistantTests.swift",
+        "Desktop/README.md"
       ]
     },
     {
@@ -146,17 +161,22 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/facade-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "Keychain wraps the Security framework's SecItem calls behind get/set for the app.halo.secrets service.",
+      "how": "Keychain wraps the Security framework's SecItem calls behind get/set for the app.halo.secrets service. Windows and Linux read encrypted provider keys through Electron safeStorage. Missing system keyrings block credential storage.",
       "why": "Callers never build SecItem dictionaries; all secrets go through one place.",
       "tradeoffs": "Only generic-password items are supported, which is all Halo needs.",
       "locations": [
         {
           "path": "Sources/Halo/src/features/Support/Support.swift",
           "symbol": "Keychain"
+        },
+        {
+          "path": "Desktop/src/features/workspace.cjs",
+          "symbol": "key"
         }
       ],
       "verificationEvidence": [
-        "Sources/Halo/src/features/Extensions/Extensions.swift"
+        "Sources/Halo/src/features/Extensions/Extensions.swift",
+        "Desktop/README.md"
       ]
     },
     {
@@ -166,17 +186,22 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/PollingConsumer.html",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "ClipboardStore polls NSPasteboard.changeCount every 0.4 s and imports new items.",
+      "how": "ClipboardStore polls NSPasteboard.changeCount every 0.4 s and imports new items. Desktop polls the clipboard when enabled. Selection and privacy metadata vary by OS.",
       "why": "macOS has no pasteboard change notification.",
       "tradeoffs": "Constant small wakeups; worst-case 0.4 s latency, inside the 1 s target.",
       "locations": [
         {
           "path": "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
           "symbol": "ClipboardStore.poll"
+        },
+        {
+          "path": "Desktop/src/features/workspace.cjs",
+          "symbol": "sample"
         }
       ],
       "verificationEvidence": [
-        "Sources/Halo/src/features/Clipboard/ClipboardStore.swift"
+        "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
+        "Desktop/README.md"
       ]
     },
     {
@@ -186,7 +211,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "DispatchSource file-system sources watch the screenshot folder and the Extensions folder and reload on write, rename or delete.",
+      "how": "DispatchSource file-system sources watch the screenshot folder and the Extensions folder and reload on write, rename or delete. Desktop watches a chosen capture directory. File events vary by filesystem.",
       "why": "Picks up new captures and edited manifests without polling.",
       "tradeoffs": "Directory-level events only; a large folder is rescanned on each event.",
       "locations": [
@@ -197,10 +222,15 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/Extensions/Extensions.swift",
           "symbol": "ExtensionManager"
+        },
+        {
+          "path": "Desktop/src/features/workspace.cjs",
+          "symbol": "watch"
         }
       ],
       "verificationEvidence": [
-        "Sources/Halo/src/features/Shelf/ShelfStore.swift"
+        "Sources/Halo/src/features/Shelf/ShelfStore.swift",
+        "Desktop/README.md"
       ]
     },
     {
@@ -210,7 +240,7 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "LocalAPIServer adapts loopback HTTP requests (NWListener) into calls on the stores: clipboard, shelf, notify, open, extensions.",
+      "how": "LocalAPIServer adapts loopback HTTP requests (NWListener) into calls on the stores: clipboard, shelf, notify, open, extensions. The desktop opt-in loopback server maps authenticated requests to workspace commands. Shelf responses are paths.",
       "why": "Scripts, Claude Code hooks and Codex can drive Halo without linking to it.",
       "tradeoffs": "It is a trust boundary: bearer token, loopback-only endpoint and Origin refusal guard it; the token reads history and runs enabled actions.",
       "locations": [
@@ -221,11 +251,16 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/API/LocalAPIServer.swift",
           "symbol": "HTTPRequest"
+        },
+        {
+          "path": "Desktop/src/features/api.cjs",
+          "symbol": "listen"
         }
       ],
       "verificationEvidence": [
         "docs/api.md",
-        "scripts/halo"
+        "scripts/halo",
+        "Desktop/README.md"
       ]
     }
   ]

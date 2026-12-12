@@ -5,9 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release
+arch_flags=()
+if [[ "${1:-}" == "--universal" ]]; then arch_flags=(--arch arm64 --arch x86_64); fi
+swift build -c release "${arch_flags[@]}"
 scripts/icon.zsh
-BIN="$(swift build -c release --show-bin-path)/Halo"
+BIN="$(swift build -c release "${arch_flags[@]}" --show-bin-path)/Halo"
 APP="build/Halo.app"
 
 rm -rf "$APP"

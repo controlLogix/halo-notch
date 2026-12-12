@@ -125,3 +125,17 @@ LocalAPIServer --> ExtensionManager
 | HALO-PCN-001 | Polling Consumer | Pasteboard change polling | `ClipboardStore.poll` | `ClipboardStore.swift` |
 | HALO-EDC-001 | Event-Driven Consumer | Folder watchers | `ShelfStore`, `ExtensionManager` | `ShelfStore.swift` |
 | HALO-CHA-001 | Channel Adapter | Loopback HTTP into stores | `LocalAPIServer` | `docs/api.md` |
+
+## Windows and Linux desktop
+
+```mermaid
+flowchart LR
+  Clipboard -->|HALO-PCN-001| Workspace
+  Folder -->|HALO-EDC-001| Workspace
+  Loopback -->|HALO-CHA-001| Workspace
+  Workspace -->|HALO-OBS-001| Panel
+  Panel --> Preload --> Workspace
+  Workspace -->|HALO-CMD-001| Manifests
+  Workspace -->|HALO-STR-001| Clients
+  Workspace -->|HALO-FAC-001| SafeStorage
+```

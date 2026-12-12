@@ -1,0 +1,139 @@
+name: Desktop release
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/desktop-release]
+    tags: ['v*']
+  pull_request:
+    paths: ['Desktop/**', 'Extensions/**', 'Resources/**', 'scripts/**', 'Sources/**', '.github/workflows/release.yml']
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node .bytedesk/design-patterns/check.mjs check --root .
+      - name: Check release version
+        run: |
+          python3 - <<'PY'
+          import json, os, plistlib
+          version = json.load(open('Desktop/package.json'))['version']
+          assert version == plistlib.load(open('Resources/Info.plist','rb'))['CFBundleShortVersionString']
+          if os.environ['GITHUB_REF_TYPE'] == 'tag':
+              assert os.environ['GITHUB_REF_NAME'] == 'v' + version
+          PY
+
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: swift test
+      - run: scripts/bundle.sh --universal
+      - name: Check both architectures, signature and startup
+        run: |
+          set -eu
+          binary=build/Halo.app/Contents/MacOS/Halo
+          lipo -verify_arch x86_64 arm64 "$binary"
+          codesign --verify --strict --deep build/Halo.app
+          "$binary" --design &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
+          sleep 4
+          kill -0 "$pid"
+          ditto -c -k --keepParent build/Halo.app Halo-macOS-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macOS
+          path: Halo-macOS-universal.zip
+          if-no-files-found: error
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: Windows
+          - os: ubuntu-24.04
+            target: Linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: Desktop
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Desktop/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run package
+      - name: Launch Windows package and zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = "../build/desktop/Halo-win32-x64"
+          $process = Start-Process "$dir/Halo.exe" -ArgumentList '--smoke' -PassThru -WindowStyle Hidden
+          if (!$process.WaitForExit(60000)) {
+            $process.Kill($true)
+            throw 'Startup timed out'
+          }
+          if ($process.ExitCode -ne 0) { throw "Window check failed ($($process.ExitCode))" }
+          tar.exe -a -cf ../Halo-Windows-x64.zip -C ../build/desktop Halo-win32-x64
+      - name: Launch Linux package and archive
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgtk-3-0t64 libnss3 libasound2t64
+          cd ../build/desktop
+          sudo chown root:root Halo-linux-x64/chrome-sandbox
+          sudo chmod 4755 Halo-linux-x64/chrome-sandbox
+          timeout 60s xvfb-run -a ./Halo-linux-x64/Halo --smoke
+          sudo chmod 0755 Halo-linux-x64/chrome-sandbox
+          tar --owner=0 --group=0 -czf ../../Halo-Linux-x64.tar.gz Halo-linux-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: Halo-${{ matrix.target }}-x64.*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [verify, mac, desktop]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish verified archives with checksums
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Halo-macOS-universal.zip Halo-Windows-x64.zip Halo-Linux-x64.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Halo $GITHUB_REF_NAME" --notes-file ../docs/release.md Halo-* SHA256SUMS

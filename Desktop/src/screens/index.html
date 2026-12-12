@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src blob:"
+    />
+    <title>Halo</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script defer src="../components/atoms/Controls/index.js"></script>
+    <script defer src="../components/molecules/Row/index.js"></script>
+    <script defer src="panel.js"></script>
+  </head>
+  <body>
+    <button id="pill">
+      <img src="../../assets/Ribbon.png" alt="" />Halo <span id="clock"></span>
+    </button>
+    <main>
+      <header>
+        <img src="../../assets/Ribbon.png" alt="Halo" />
+        <nav></nav>
+        <button id="timer">Focus</button><button id="settings">Settings</button
+        ><button id="close" title="Collapse (Esc)">−</button>
+      </header>
+      <div id="pages">
+        <section id="clipboard">
+          <div class="bar">
+            <input
+              type="search"
+              placeholder="Search clipboard"
+              id="query"
+            /><select id="filter">
+              <option>All</option>
+              <option>Pinned</option>
+              <option>Text</option>
+              <option>Links</option>
+              <option>Images</option></select
+            ><button id="pause"></button
+            ><button id="clear">Clear unpinned</button>
+          </div>
+          <div id="clips"></div>
+        </section>
+        <section id="shelf">
+          <div class="bar">
+            <h2>File shelf</h2>
+            <button id="watch">Watch captures</button
+            ><button id="add">Add files</button
+            ><button id="record">Record screen</button>
+          </div>
+          <div id="files"></div>
+        </section>
+        <section id="ask">
+          <div class="bar">
+            <select id="route">
+              <option>Local CLI</option>
+              <option>API</option></select
+            ><select id="provider">
+              <option>Claude</option>
+              <option>Grok</option>
+              <option>Codex</option></select
+            ><button id="window">Window</button><button id="area">Area</button
+            ><button id="attach">Image</button
+            ><input type="file" id="image" accept="image/*" hidden /><button
+              id="reset"
+            >
+              Clear
+            </button>
+          </div>
+          <div id="answer">
+            <img id="preview" alt="Attached image" hidden />
+            <div id="welcome">
+              <img src="../../assets/Ribbon.png" alt="" />
+              <h1>Ask Halo</h1>
+              <p>
+                Review your draft before sending. Installed clients may use
+                cloud services.
+              </p>
+            </div>
+            <pre id="reply"></pre>
+          </div>
+          <div class="bar" id="drafts">
+            <button>Summarize</button><button>Explain</button
+            ><button>Rewrite</button
+            ><button id="detach" hidden>Remove image</button
+            ><button id="paste">Paste</button>
+          </div>
+          <div class="bar">
+            <textarea id="prompt" placeholder="Ask a question…"></textarea
+            ><button class="primary" id="send">Send ↵</button>
+          </div>
+        </section>
+        <section id="actions">
+          <div class="bar">
+            <h2>Quick actions</h2>
+            <button id="edit">Edit actions</button>
+          </div>
+          <div id="tiles"></div>
+        </section>
+        <section id="extensions">
+          <div class="bar">
+            <h2>Extensions</h2>
+            <button id="install">Install JSON</button
+            ><button id="folder">Data folder</button>
+          </div>
+          <div id="manifests"></div>
+        </section>
+        <section id="preferences">
+          <h2>Settings</h2>
+          <p id="system"></p>
+          <div id="providers"></div>
+          <p>
+            History is opt-in and stored locally. Some apps may expose passwords
+            or private text to clipboard history.
+          </p>
+          <div class="bar">
+            <button id="api"></button><button id="data">Data folder</button
+            ><button id="quit">Quit Halo</button>
+          </div>
+          <p id="keys"></p>
+        </section>
+      </div>
+      <footer role="status" id="notice"></footer>
+    </main>
+    <dialog>
+      <div class="bar">
+        <h2 id="label"></h2>
+        <button id="cancel">Close</button>
+      </div>
+      <div id="modal"></div>
+    </dialog>
+  </body>
+</html>

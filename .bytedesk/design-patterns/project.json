@@ -6,14 +6,18 @@
     "desktop"
   ],
   "languages": [
-    "Swift"
+    "Swift",
+    "JavaScript",
+    "HTML",
+    "CSS"
   ],
   "frontendRoots": [
-    "Sources/Halo"
+    "Sources/Halo",
+    "Desktop"
   ],
   "architecture": {
-    "decision": "Single executable Swift package target. App/ is the composition root; src/features/<Area> holds ObservableObject stores, services and adapters; src/screens holds one SwiftUI screen per tab plus Settings; src/components/{atoms,molecules,organisms,templates} holds store-free reusable views.",
-    "rationale": "About 3k lines, one maintainer, one process with no server. Tests already reach the target with @testable import, so a library split adds access-control work without a second consumer. The src/ layout satisfies the component rule and matches where the Ask feature landed.",
+    "decision": "Single executable Swift package target. App/ is the composition root; src/features/<Area> holds ObservableObject stores, services and adapters; src/screens holds one SwiftUI screen per tab plus Settings; src/components/{atoms,molecules,organisms,templates} holds store-free reusable views. Desktop/ hosts the independent Windows and Linux Electron target with a sandboxed renderer and privileged host.",
+    "rationale": "About 3k lines, one maintainer, one process with no server. Tests already reach the target with @testable import, so a library split adds access-control work without a second consumer. The src/ layout satisfies the component rule and matches where the Ask feature landed. The separate desktop target shares assets and manifests while preserving native Mac integrations.",
     "alternatives": [
       "Core library target (HaloKit) plus thin app target: firmer boundary, more public API and Package.swift work; revisit if a second front end needs the core.",
       "Keep Views/ and top-level feature folders: least churn, but breaks DP011 and splits Ask from the rest."
@@ -24,7 +28,8 @@
       "Secrets only in the Keychain service app.halo.secrets; shell actions get input via HALO_* env vars",
       "Local API: loopback only, bearer token, Origin header refused; API-installed extensions start disabled",
       "Public repository: no personal data; screenshots only from --demo",
-      "Quality targets: panel open within 150 ms of hover; copy in history within 1 s; local API reply within 200 ms without extension actions"
+      "Quality targets: panel open within 150 ms of hover; copy in history within 1 s; local API reply within 200 ms without extension actions",
+      "Windows and Linux x64 use Electron safeStorage for credentials. Release archives require passing native-host smoke checks."
     ]
   },
   "toolchains": [
@@ -43,22 +48,30 @@
     {
       "name": "Node.js (governance check)",
       "version": "24.21.0"
+    },
+    {
+      "name": "Electron",
+      "version": "45.7.0"
     }
   ],
   "verification": {
     "build": [
       "swift build",
-      "scripts/bundle.sh"
+      "scripts/bundle.sh",
+      "cd Desktop && npm ci --ignore-scripts && npm run package"
     ],
     "test": [
       "swift test",
-      "build/Halo.app/Contents/MacOS/Halo --demo --open --tab clipboard"
+      "build/Halo.app/Contents/MacOS/Halo --demo --open --tab clipboard",
+      "cd Desktop && npm test"
     ]
   },
   "decisionEvidence": [
     "docs/architecture.md",
     "Package.swift",
-    "README.md"
+    "README.md",
+    "Desktop/package.json",
+    "Desktop/README.md"
   ],
   "adoptionCommit": "90d470a873b475d5fa8997b209c9759b991370b7"
 }

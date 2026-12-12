@@ -1,40 +1,43 @@
 {
-  "reviewer": "Codex, 2026-12-12. Reviewed Ribbon identity and SwiftUI design guide for 0.3.2.",
-  "sourceDigest": "04e38e8c394a601d6dedae1b9e373c12aa265ce4f2adb64416a1b2b4dd11f446",
+  "reviewer": "Codex, 2026-12-12. Reviewed Halo 0.4.0 desktop ports and release packaging.",
+  "sourceDigest": "51fc020bc4367a59db55aabc8707fe3be09abde52f4e1d23f4d9fc3cc1b49498",
   "rules": {
     "DP001": {
       "status": "pass",
-      "rationale": "Architecture recorded in docs/architecture.md and project.json from the 2026-12-12 interview: single target, src/features, src/screens, src/components; alternatives and constraints listed.",
+      "rationale": "Architecture recorded in docs/architecture.md and project.json from the 2026-12-12 interview: single target, src/features, src/screens, src/components; alternatives and constraints listed. The Windows and Linux release adds an independent Electron target sharing manifests and brand assets.",
       "evidence": [
         "docs/architecture.md",
-        "Package.swift"
+        "Package.swift",
+        "Desktop/README.md"
       ]
     },
     "DP002": {
       "status": "pass",
-      "rationale": "Each feature folder owns one store or service with a narrow API; screens call stores, components take inputs only (ClipPreview, NotchPanelTemplate, KeyHint have no store references). Known coupling: screens and ClipRow/ShelfTile reach stores through .shared (HALO-SGL-001), tracked as a next slice. QuickAction receives the camera opener from its screen. CameraCapture owns session lifecycle.",
+      "rationale": "Each feature folder owns one store or service with a narrow API; screens call stores, components take inputs only (ClipPreview, NotchPanelTemplate, KeyHint have no store references). Known coupling: screens and ClipRow/ShelfTile reach stores through .shared (HALO-SGL-001), tracked as a next slice. QuickAction receives the camera opener from its screen. CameraCapture owns session lifecycle. Desktop main and preload isolate privileged operations from the renderer.",
       "evidence": [
         "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
         "Sources/Halo/src/components/organisms/ClipPreview/ClipPreview.swift",
         "Sources/Halo/src/screens/NotchRootView.swift",
-        "Sources/Halo/src/features/Actions/QuickAction.swift"
+        "Sources/Halo/src/features/Actions/QuickAction.swift",
+        "Desktop/preload.cjs"
       ]
     },
     "DP003": {
       "status": "pass",
-      "rationale": "Outside effects are bounded: extension HTTP requests use a timeout (default 120 s), shell actions are killed after their timeout (default 180 s), local AI CLIs have a deadline, 1 MiB reply cap and cancellation, API requests time out at 120 s with no automatic retry or provider fallback. Covered by testTimeout and testCancellationCleansUp. Shortcut discovery has a 10-second deadline. The camera serializes session mutations and checks the video connection before capturing. Area selection has a 90-second deadline. Window capture uses a single frame and a 1920-pixel longest edge.",
+      "rationale": "Outside effects are bounded: extension HTTP requests use a timeout (default 120 s), shell actions are killed after their timeout (default 180 s), local AI CLIs have a deadline, 1 MiB reply cap and cancellation, API requests time out at 120 s with no automatic retry or provider fallback. Covered by testTimeout and testCancellationCleansUp. Shortcut discovery has a 10-second deadline. The camera serializes session mutations and checks the video connection before capturing. Area selection has a 90-second deadline. Window capture uses a single frame and a 1920-pixel longest edge. Desktop bounds client processes and HTTP responses to 1 MiB and 180 or 120 seconds.",
       "evidence": [
         "Sources/Halo/src/features/Extensions/Extensions.swift",
         "Sources/Halo/src/features/Ask/Assistant.swift",
         "Tests/HaloTests/AssistantTests.swift",
         "Sources/Halo/src/features/Actions/CameraCapture.swift",
         "Sources/Halo/src/features/Actions/QuickAction.swift",
-        "Sources/Halo/src/features/Ask/ScreenContext.swift"
+        "Sources/Halo/src/features/Ask/ScreenContext.swift",
+        "Desktop/src/features/clients.cjs"
       ]
     },
     "DP004": {
       "status": "pass",
-      "rationale": "Local API binds 127.0.0.1, requires the bearer token from a 0600 file, and refuses Origin headers; API-installed extensions start disabled. Secrets live only in the Keychain. Shell input goes through HALO_* env vars, templates expand once (testTemplatesOnlyExpandOnce), concealed/transient pasteboard types and password-manager apps are skipped (testClipboardMarkers), and CLI sign-in errors are sanitized. Camera is user-initiated and video-only. Menu commands require Accessibility and resolve by bundle and unique title path. Actions are excluded from the HTTP execution routes. Never store secrets in button definitions. Only user gestures attach screen context. Capture checks the source app and accessible secure fields. A region can contain other apps, so preview before sending. Codex shell tool is disabled.",
+      "rationale": "Local API binds 127.0.0.1, requires the bearer token from a 0600 file, and refuses Origin headers; API-installed extensions start disabled. Secrets live only in the Keychain. Shell input goes through HALO_* env vars, templates expand once (testTemplatesOnlyExpandOnce), concealed/transient pasteboard types and password-manager apps are skipped (testClipboardMarkers), and CLI sign-in errors are sanitized. Camera is user-initiated and video-only. Menu commands require Accessibility and resolve by bundle and unique title path. Actions are excluded from the HTTP execution routes. Never store secrets in button definitions. Only user gestures attach screen context. Capture checks the source app and accessible secure fields. A region can contain other apps, so preview before sending. Codex shell tool is disabled. Desktop API and history default off. Origin requests are denied. Keys use OS encryption. Enabled manifests remain trusted code.",
       "evidence": [
         "Sources/Halo/src/features/API/LocalAPIServer.swift",
         "Sources/Halo/src/features/Support/Support.swift",
@@ -42,12 +45,13 @@
         "Tests/HaloTests/AssistantTests.swift",
         "Resources/Info.plist",
         "Sources/Halo/src/features/Actions/ApplicationMenu.swift",
-        "Sources/Halo/src/features/Ask/ScreenContext.swift"
+        "Sources/Halo/src/features/Ask/ScreenContext.swift",
+        "Desktop/src/features/api.cjs"
       ]
     },
     "DP005": {
       "status": "pass",
-      "rationale": "25 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks. Reviewed the app icon representations, Ribbon stem and band geometry, demo Ask and Settings captures and isolated design guide.",
+      "rationale": "25 XCTest cases passed with HALO_TEST_WINDOW=1 on macOS, including synthetic window capture through Vision, image request shapes, local client fixtures and cleanup. Verified the signed demo preview and queried installed Claude and Codex with the sample Actions screenshot. Live provider APIs, interactive area selection, games and permission prompts remain manual checks. Reviewed the app icon representations, Ribbon stem and band geometry, demo Ask and Settings captures and isolated design guide. Five Node tests and a packaged desktop smoke launch passed locally. Hosted checks are required for tag publication. Physical devices remain manual.",
       "evidence": [
         "Tests/HaloTests/AssistantTests.swift",
         "Tests/HaloTests/ComponentTests.swift",
@@ -57,43 +61,48 @@
         "Tests/HaloTests/ScreenContextTests.swift",
         "docs/screenshots/screen-ask.png",
         "docs/design/guide.png",
-        "docs/screenshots/ask.png"
+        "docs/screenshots/ask.png",
+        "Desktop/tests/desktop.test.cjs"
       ]
     },
     "DP006": {
       "status": "pass",
-      "rationale": "Failures surface as notch toasts, orange result text in Extensions and Ask, and extension load errors in Settings; docs/solution-review.md lists recovery steps. Measurable targets are recorded (150 ms panel open, 1 s clipboard capture, 200 ms API reply) but not measured automatically yet.",
+      "rationale": "Failures surface as notch toasts, orange result text in Extensions and Ask, and extension load errors in Settings; docs/solution-review.md lists recovery steps. Measurable targets are recorded (150 ms panel open, 1 s clipboard capture, 200 ms API reply) but not measured automatically yet. Desktop shows client errors and unavailable shortcuts in the panel.",
       "evidence": [
         "docs/architecture.md",
         "docs/solution-review.md",
-        "Sources/Halo/src/screens/ExtensionsView.swift"
+        "Sources/Halo/src/screens/ExtensionsView.swift",
+        "Desktop/src/screens/panel.js"
       ]
     },
     "DP007": {
       "status": "pass",
-      "rationale": "No third-party dependencies, so no lockfile is needed; Package.swift declares the target and test target, toolchain versions are in project.json, and the app bundle carries CFBundleShortVersionString 0.3.2. scripts/bundle.sh builds the release app from a clean clone. The release script compiles the transparent master into an ICNS with sips and iconutil before signing.",
+      "rationale": "Swift remains dependency-free. Desktop pins its Electron and packaging tools with npm lockfile. Universal macOS build verified with arm64 and x86_64 slices. CI compares the tag against both app versions and requires startup checks before publication.",
       "evidence": [
         "Package.swift",
         "Resources/Info.plist",
         "scripts/bundle.sh",
         "scripts/icon.zsh",
-        "Resources/Brand/Ribbon.png"
+        "Resources/Brand/Ribbon.png",
+        "Desktop/package-lock.json",
+        ".github/workflows/release.yml"
       ]
     },
     "DP008": {
       "status": "pass",
-      "rationale": "Existing Codable models, extension manifests and route names remain intact. An additive actions tab works with /v1/open. Actions live in a separate versioned defaults key. Timer state stays in memory. Screen context is transient and adds no HTTP route or stored schema.",
+      "rationale": "Existing Codable models, extension manifests and route names remain intact. An additive actions tab works with /v1/open. Actions live in a separate versioned defaults key. Timer state stays in memory. Screen context is transient and adds no HTTP route or stored schema. The Mac API is unchanged. Desktop endpoint differences and native-only features are documented.",
       "evidence": [
         "docs/api.md",
         "Sources/Halo/src/features/Clipboard/ClipboardStore.swift",
         "Sources/Halo/src/features/Extensions/Extensions.swift",
         "Sources/Halo/src/features/Notch/NotchController.swift",
-        "Sources/Halo/src/features/Ask/ScreenContext.swift"
+        "Sources/Halo/src/features/Ask/ScreenContext.swift",
+        "docs/release.md"
       ]
     },
     "DP009": {
       "status": "pass",
-      "rationale": "Screens handle empty states (clipboard, shelf, extensions, Ask), loading (Ask progress and notch indicator, extension action spinners), failure (orange errors, missing key guidance) and cancellation (Ask Stop). Tab buttons carry accessibility labels and the selected trait; header buttons are labelled. Host privileges are explicit: Accessibility for paste, Keychain for secrets, loopback listener. The custom frame respects contrast and transparency preferences. The new editor exposes named controls, empty states and failure guidance. Camera errors offer a retry and a settings link when denied. Ask shows a zoomable preview, source, removal button and route-specific OCR or JPEG disclosure. Capture errors include permission guidance. The monochrome template preserves the Halo label. Button presses respect Reduce Motion. VoiceOver and alternate display settings need manual review.",
+      "rationale": "Screens handle empty states (clipboard, shelf, extensions, Ask), loading (Ask progress and notch indicator, extension action spinners), failure (orange errors, missing key guidance) and cancellation (Ask Stop). Tab buttons carry accessibility labels and the selected trait; header buttons are labelled. Host privileges are explicit: Accessibility for paste, Keychain for secrets, loopback listener. The custom frame respects contrast and transparency preferences. The new editor exposes named controls, empty states and failure guidance. Camera errors offer a retry and a settings link when denied. Ask shows a zoomable preview, source, removal button and route-specific OCR or JPEG disclosure. Capture errors include permission guidance. The monochrome template preserves the Halo label. Button presses respect Reduce Motion. VoiceOver and alternate display settings need manual review. Desktop uses native form controls, visible focus, high contrast CSS and an explicit picker for captures.",
       "evidence": [
         "Sources/Halo/src/screens/AskView.swift",
         "Sources/Halo/src/screens/ClipboardView.swift",
@@ -101,7 +110,8 @@
         "Sources/Halo/src/screens/CameraWindow.swift",
         "Sources/Halo/src/screens/ActionsView.swift",
         "Sources/Halo/src/features/Ask/ScreenContext.swift",
-        "Sources/Halo/src/components/atoms/GlassButtonStyle/GlassButtonStyle.swift"
+        "Sources/Halo/src/components/atoms/GlassButtonStyle/GlassButtonStyle.swift",
+        "Desktop/src/screens/index.html"
       ]
     },
     "DP010": {
@@ -112,7 +122,7 @@
     },
     "DP011": {
       "status": "pass",
-      "rationale": "Reusable views live in Sources/Halo/src/components: atoms HaloGlass, GlassGroup, GlassButtonStyle, NotchShape, KeyCap; molecules KeyHint, HeaderIconButton; organism ClipPreview; template NotchPanelTemplate. None imports a store or a higher tier. Store-bound, single-screen rows (ClipRow, ShelfTile, ExtensionDetail) stay with their screens under the atomization rule. Focused tests cover NotchShape; other components are presentation-only and were checked by demo capture. HaloMark supplies the app identity and HaloDesign shares presentation values. DesignGuideView owns its samples without starting feature services.",
+      "rationale": "Reusable views live in Sources/Halo/src/components: atoms HaloGlass, GlassGroup, GlassButtonStyle, NotchShape, KeyCap; molecules KeyHint, HeaderIconButton; organism ClipPreview; template NotchPanelTemplate. None imports a store or a higher tier. Store-bound, single-screen rows (ClipRow, ShelfTile, ExtensionDetail) stay with their screens under the atomization rule. Focused tests cover NotchShape; other components are presentation-only and were checked by demo capture. HaloMark supplies the app identity and HaloDesign shares presentation values. DesignGuideView owns its samples without starting feature services. Desktop control and row helpers take only visual inputs. Feature access stays in the host and screen.",
       "evidence": [
         "Sources/Halo/src/components/atoms/NotchShape/NotchShape.swift",
         "Sources/Halo/src/components/templates/NotchPanelTemplate/NotchPanelTemplate.swift",
@@ -120,7 +130,8 @@
         "Sources/Halo/src/components/atoms/HaloMark/HaloMark.swift",
         "Sources/Halo/src/components/atoms/HaloDesign/HaloDesign.swift",
         "Sources/Halo/src/screens/DesignGuideView.swift",
-        "docs/design/README.md"
+        "docs/design/README.md",
+        "Desktop/src/components/atoms/Controls/index.js"
       ]
     }
   },

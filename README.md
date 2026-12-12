@@ -4,7 +4,13 @@
 
 [Design system and logo assets](docs/design/README.md) · [Identity studies](docs/design/identity-studies.png)
 
-**A free, open-source notch utility for macOS.** Hover over the notch (or press a shortcut) and it opens
+**A free, open-source desktop panel for macOS, Windows and Linux.**
+
+[Download Halo](https://github.com/controlLogix/halo-notch/releases/latest) · [Windows and Linux guide](Desktop/README.md) · [Platform differences](docs/release.md)
+
+## Native macOS app
+
+ Hover over the notch (or press a shortcut) and it opens
 into a panel with your clipboard, recent captures, a file shelf, custom actions and Ask for Claude, Grok, Codex or Apple Intelligence.
 Extensions connect to Slack, Discord, Teams, Neon, GitHub
 and any HTTP API or shell command you like.

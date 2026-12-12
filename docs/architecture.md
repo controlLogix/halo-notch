@@ -58,3 +58,11 @@ pattern registry and review records.
 ## Ask attachments
 
 AskSession owns one optional ScreenContext value. Hotkeys and AskView prepare it on demand through Accessibility, ScreenCaptureKit or the macOS area picker. The user reviews a selection or a JPEG before sending. The selected route determines whether Vision extracts text or Assistant sends image data. Keeping one attachment limits memory and avoids a persistent screen history. This also means users must recapture a changing game or page.
+
+## Windows and Linux desktop decision · 0.4.0
+
+The Swift app remains the native Mac implementation. The requested independent Windows and Linux apps share one Electron target under Desktop. This keeps the Swift system integrations intact and avoids two parallel UI rewrites. Costs include a larger runtime and two implementations of provider, extension and local API contracts. A remote client would depend on a running Mac. Replacing SwiftUI would lose native system integration.
+
+The Electron main process owns the tray, file and clipboard access, permissions, AI calls and HTTP listener. A sandboxed local renderer uses a narrow preload bridge and text nodes for external content. The ports share Ribbon assets and extension manifests. OS integration and provider behavior differ as tracked in Desktop/README.md. Linux and Windows use OS-backed storage for encrypted keys. Local profile data and capture files require the normal protections of the signed-in user account.
+
+The release workflow checks version consistency, packages each target on its host OS, runs startup checks and publishes archives with SHA-256 checksums only for matching version tags. Branch runs produce test artifacts.

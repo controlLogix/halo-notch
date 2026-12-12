@@ -5,3 +5,6 @@ build/
 xcuserdata/
 .DS_Store
 .claude/scheduled_tasks.lock
+
+Desktop/node_modules/
+Desktop/assets/
