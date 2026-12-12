@@ -91,6 +91,8 @@ struct GeneralSettings: View {
                 LabeledContent("Open clipboard", value: "⌃⌘V")
                 LabeledContent("Open shelf", value: "⌃⌘S")
                 LabeledContent("Open actions", value: "⌃⌘K")
+                LabeledContent("Ask about an area", value: "⌃⇧⌘U")
+                LabeledContent("Ask about screen", value: "⌃⌘U")
                 LabeledContent("Open Ask", value: "⌃⌘J")
                 LabeledContent("Open extensions", value: "⌃⌘E")
             }

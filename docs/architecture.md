@@ -54,3 +54,7 @@ pattern registry and review records.
 2. Pass store actions into `ClipRow` and `ShelfTile` as closures so they can move into
    `components/` as organisms.
 3. A timing probe for the three quality targets in demo mode.
+
+## Ask attachments
+
+AskSession owns one optional ScreenContext value. Hotkeys and AskView prepare it on demand through Accessibility, ScreenCaptureKit or the macOS area picker. The user reviews a selection or a JPEG before sending. The selected route determines whether Vision extracts text or Assistant sends image data. Keeping one attachment limits memory and avoids a persistent screen history. This also means users must recapture a changing game or page.

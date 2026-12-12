@@ -117,9 +117,9 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
       "source": "https://www.dofactory.com/net/strategy-design-pattern",
       "referenceDepth": "full-public-reference",
       "status": "observed",
-      "how": "The Assistant enum (claude, grok, codex) supplies the provider-specific executable lookup, local CLI invocation and API request; AskSession picks one at run time. AskSession also allows explicit on-device generation with Foundation Models.",
+      "how": "The Assistant enum (claude, grok, codex) supplies the provider-specific executable lookup, local CLI invocation and API request; AskSession picks one at run time. AskSession also allows explicit on-device generation with Foundation Models. ScreenContext prepares a reviewed attachment as text or JPEG for that route.",
       "why": "One screen can offer provider clients, their APIs and an independent on-device route without silent fallback.",
-      "tradeoffs": "Adding a provider means touching every switch in the enum; acceptable for three, reconsider at many.",
+      "tradeoffs": "Adding a provider means touching every switch in the enum; acceptable for three, reconsider at many. OCR routes lose visual layout.",
       "locations": [
         {
           "path": "Sources/Halo/src/features/Ask/Assistant.swift",
@@ -128,9 +128,14 @@ This registry records how, where, and why approved Dofactory and Enterprise Inte
         {
           "path": "Sources/Halo/src/features/Ask/Assistant.swift",
           "symbol": "AskSession.submit"
+        },
+        {
+          "path": "Sources/Halo/src/features/Ask/ScreenContext.swift",
+          "symbol": "ScreenContext.prepare"
         }
       ],
       "verificationEvidence": [
+        "Tests/HaloTests/ScreenContextTests.swift",
         "Tests/HaloTests/AssistantTests.swift"
       ]
     },

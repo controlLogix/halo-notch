@@ -41,12 +41,24 @@ enum Assistant: String, CaseIterable {
         case .claude: ["-p", "--safe-mode", "--tools", "", "--no-session-persistence"]
         case .grok: ["--prompt-file", "prompt.txt", "--tools", "", "--no-subagents",
                      "--disable-web-search", "--max-turns", "1", "--verbatim", "--output-format", "plain"]
-        case .codex: ["exec", "--color", "never", "--ignore-user-config", "--ignore-rules", "--ephemeral",
+        case .codex: ["exec", "--disable", "shell_tool", "--color", "never", "--ignore-user-config", "--ignore-rules", "--ephemeral",
                       "--skip-git-repo-check", "--sandbox", "read-only", "-"]
         }
     }
 
-    func local(_ prompt: String, executable: URL, timeout: TimeInterval = 180) async throws -> String {
+    private func content(_ prompt: String, image: Data?) -> Any {
+        guard let image else { return prompt }
+        let encoded = image.base64EncodedString()
+        let block: [String: Any]
+        if self == .claude {
+            block = ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": encoded]]
+        } else {
+            block = ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64," + encoded]]
+        }
+        return [block, ["type": "text", "text": prompt]]
+    }
+
+    func local(_ prompt: String, executable: URL, image: Data? = nil, timeout: TimeInterval = 180) async throws -> String {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
@@ -54,8 +66,26 @@ enum Assistant: String, CaseIterable {
         let input = dir.appendingPathComponent("prompt.txt")
         let output = dir.appendingPathComponent("answer.txt")
         let diagnostic = dir.appendingPathComponent("error.txt")
+        var payload = Data(prompt.utf8)
+        var args = arguments
+        if let image {
+            switch self {
+            case .claude:
+                let message: [String: Any] = ["role": "user", "content": content(prompt, image: image)]
+                payload = try JSONSerialization.data(withJSONObject: ["type": "user", "message": message])
+                payload.append(10)
+                args += ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+            case .codex:
+                let file = dir.appendingPathComponent("context.jpg")
+                guard fm.createFile(atPath: file.path, contents: image, attributes: [.posixPermissions: 0o600]) else {
+                    throw AskError("Cannot prepare a private attachment.")
+                }
+                args = Array(args.dropLast()) + ["--image", file.lastPathComponent, "-"]
+            case .grok: throw AskError("Grok CLI needs recognized text.")
+            }
+        }
         for file in [input, output, diagnostic] {
-            guard fm.createFile(atPath: file.path, contents: file == input ? Data(prompt.utf8) : nil,
+            guard fm.createFile(atPath: file.path, contents: file == input ? payload : nil,
                                 attributes: [.posixPermissions: 0o600]) else { throw AskError("Cannot create private client files.") }
         }
         let reader = try FileHandle(forReadingFrom: input)
@@ -73,7 +103,7 @@ enum Assistant: String, CaseIterable {
         let process = Process()
         process.executableURL = executable
         process.currentDirectoryURL = dir
-        process.arguments = arguments
+        process.arguments = args
         process.standardInput = self == .grok ? FileHandle.nullDevice : reader
         process.standardOutput = writer
         process.standardError = errors
@@ -111,10 +141,19 @@ enum Assistant: String, CaseIterable {
         }
         let data = try answer.read(upToCount: Self.limit + 1) ?? Data()
         guard data.count <= Self.limit else { throw AskError("Reply exceeds 1 MiB. Ask for a shorter answer.") }
+        if self == .claude, image != nil {
+            for line in data.split(separator: 10).reversed() {
+                guard let event = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                      event["type"] as? String == "result" else { continue }
+                if event["is_error"] as? Bool == false, let result = event["result"] as? String { return result }
+                break
+            }
+            throw AskError("Claude could not read this image. Check sign-in or try a smaller area.")
+        }
         return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func request(_ prompt: String, key: String, model: String) throws -> URLRequest {
+    func request(_ prompt: String, key: String, model: String, image: Data? = nil) throws -> URLRequest {
         guard !key.isEmpty else { throw AskError("Add your \(apiName) API key in Settings → Ask.") }
         let endpoint: String
         switch self {
@@ -125,7 +164,7 @@ enum Assistant: String, CaseIterable {
         var request = URLRequest(url: URL(string: endpoint)!, timeoutInterval: 120)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        var body: [String: Any] = ["model": model, "messages": [["role": "user", "content": prompt]]]
+        var body: [String: Any] = ["model": model, "messages": [["role": "user", "content": content(prompt, image: image)]]]
         if self == .claude {
             request.setValue(key, forHTTPHeaderField: "x-api-key")
             request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
@@ -143,7 +182,7 @@ enum Assistant: String, CaseIterable {
         guard (200..<300).contains(status) else {
             let hint = switch status {
             case 401, 403: "Verify the key and account access in Settings → Ask."
-            case 400, 404: "Check the model ID and prompt length."
+            case 400, 404: "Check model ID, image support and prompt length."
             case 429: "Check usage limits or wait before retrying."
             default: "Check your connection or try again later."
             }
@@ -176,6 +215,8 @@ final class AskSession: ObservableObject {
         if #available(macOS 26, *) { return SystemLanguageModel.default.isAvailable }
         return false
     }
+    @Published var context: ScreenContext?
+    @Published var capturing = false
     @Published var prompt = ""
     @Published var result: ActionResult?
     @Published var task: Task<Void, Never>?
@@ -192,7 +233,7 @@ final class AskSession: ObservableObject {
     func submit() {
         guard task == nil, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         result = nil
-        task = Task { [provider, route, prompt] in
+        task = Task { [provider, route, prompt, context, textOnly] in
             defer {
                 task = nil
                 if let result, !NotchState.shared.expanded, NotchState.shared.toast == nil {
@@ -202,6 +243,8 @@ final class AskSession: ObservableObject {
                 }
             }
             do {
+                let (question, image) = try await context?.prepare(prompt, textOnly: textOnly) ?? (prompt, nil)
+                try Task.checkCancellation()
                 let answer: String
                 if Demo.on {
                     answer = "Demo only. No prompt was sent."
@@ -210,9 +253,9 @@ final class AskSession: ObservableObject {
                         throw AskError("Enable Apple Intelligence and wait for the model to finish downloading.")
                     }
                     let session = LanguageModelSession()
-                    answer = try await session.respond(to: prompt).content
+                    answer = try await session.respond(to: question).content
                 } else if route == .api {
-                    let request = try provider.request(prompt, key: Keychain.get(provider.account) ?? "", model: provider.model)
+                    let request = try provider.request(question, key: Keychain.get(provider.account) ?? "", model: provider.model, image: image)
                     let session = URLSession(configuration: .ephemeral)
                     defer { session.invalidateAndCancel() }
                     let (bytes, response) = try await session.bytes(for: request, delegate: NoRedirect())
@@ -220,7 +263,7 @@ final class AskSession: ObservableObject {
                     answer = try provider.response(data, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
                 } else {
                     guard let file = provider.executable() else { throw AskError("Install \(provider.command) and sign in first.") }
-                    answer = try await provider.local(prompt, executable: file)
+                    answer = try await provider.local(question, executable: file, image: image)
                 }
                 try Task.checkCancellation()
                 guard !answer.isEmpty else { throw AskError("No text returned. Check the selected client or model.") }
@@ -245,7 +288,7 @@ enum AskDraft: String, CaseIterable {
 
     private var prefix: String {
         switch self {
-        case .summarize: "Summarize the key points in this text.\n\n"
+        case .summarize: "Summarize the key points and explain what matters.\n\n"
         case .explain: "Explain this in plain language.\n\n"
         case .rewrite: "Rewrite this for clarity while preserving the meaning.\n\n"
         }

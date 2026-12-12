@@ -13,6 +13,13 @@ enum DemoMode {
         }
         writeSampleScreenshots()
         writeSampleClipboard()
+        if CommandLine.arguments.contains("--demo-context") {
+            let image = gradientImage(size: NSSize(width: 800, height: 500), colors: [.systemIndigo, .systemTeal], label: "Dashboard", bars: true)
+            if let tiff = image.tiffRepresentation, let data = NSBitmapImageRep(data: tiff)?.representation(using: .jpeg, properties: [:]) {
+                AskSession.shared.context = .image("Safari · Window", data)
+                AskSession.shared.prompt = "What stands out in this chart?"
+            }
+        }
     }
 
     // MARK: Sample data

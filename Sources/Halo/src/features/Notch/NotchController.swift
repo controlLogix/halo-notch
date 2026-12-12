@@ -145,6 +145,7 @@ final class NotchController {
     }
 
     private func tick() {
+        if AskSession.shared.capturing { return }
         if state.focus.expired(at: Date()) {
             state.focus = FocusCountdown()
             state.showToast(icon: "checkmark.circle.fill", title: "Focus complete", body: "Time for a break")

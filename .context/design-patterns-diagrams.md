@@ -2,6 +2,20 @@
 
 Generated from `.context/design-patterns.md` and verified repository evidence. User notes may be added outside the generated sections.
 
+## Screen input for HALO-STR-001
+
+```mermaid
+flowchart LR
+  Gesture[Hotkey or Ask menu] --> AskSession
+  AskSession --> ScreenContext
+  ScreenContext --> Selection[Accessibility selection]
+  ScreenContext --> Capture[Window or interactive area]
+  ScreenContext --> Preview[AskView preview]
+  Preview -->|Send| Route{Selected route}
+  Route -->|JPEG or selection| Assistant[Claude Code, Codex or provider API]
+  Route -->|Selection or Vision text| Text[Grok CLI or Apple Intelligence]
+```
+
 ## Abstract pattern architecture
 
 ```mermaid

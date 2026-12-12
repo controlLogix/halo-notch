@@ -3,9 +3,17 @@ import AppKit
 
 enum TextRecognition {
     static func recognize(_ url: URL) async throws -> String {
+        try recognize(VNImageRequestHandler(url: url))
+    }
+
+    static func recognize(_ data: Data) async throws -> String {
+        try recognize(VNImageRequestHandler(data: data))
+    }
+
+    private static func recognize(_ handler: VNImageRequestHandler) throws -> String {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
-        try VNImageRequestHandler(url: url).perform([request])
+        try handler.perform([request])
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }
 

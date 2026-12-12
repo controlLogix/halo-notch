@@ -31,6 +31,16 @@ Use the arrows to move your two favorites into the toolbar. [See the editor](doc
 - **App menu command** uses Accessibility to browse a running app’s menus. Choose a unique command and keep that app running. Dynamic, hidden or ambiguous items may be unavailable. Clicking the button executes the saved command in that app’s current window.
 - The toolbar’s pin keeps the panel open until you unpin it or press Escape. Focus starts a 5, 15, 25 or 50 minute countdown. Pause or end it from the same menu. Closing the panel keeps time visible by the notch.
 
+**Ask about your screen**
+
+Press **⌃⌘U** in a browser, app or game. Halo uses selected text when the app shares it through Accessibility. Otherwise it previews a single screenshot of the front window. To focus on a chart or game HUD, press **⌃⇧⌘U** and drag over it. Esc cancels area selection. Ask also has a menu for text only, window or area.
+
+![Ask with a sample window](docs/screenshots/screen-ask.png)
+
+Click the preview to zoom. Edit the summary prompt or type your question, then press **⌘Return**. The attachment stays available for more questions until you remove, replace or clear it. Each question stands alone. Halo captures a single frame on demand and does not scroll the page or record gameplay.
+
+Claude Code and Codex receive the image. Grok CLI and Apple Intelligence get only text recognized on this Mac. For API use choose a model with image support. Screen captures require Screen & System Audio Recording access in System Settings → Privacy & Security. Check the preview for sensitive material, especially when selecting an area across windows.
+
 **Ask (⌃⌘J)**
 
 Choose **Local** to use an installed, signed-in Claude Code, Grok Build or Codex client.
@@ -108,6 +118,8 @@ For pasting straight into apps, allow Halo in **System Settings › Privacy & Se
 | ⌃⌘V | Clipboard |
 | ⌃⌘S | Shelf |
 | ⌃⌘J | Ask |
+| ⌃⌘U | Ask about selection or window |
+| ⌃⇧⌘U | Ask about an area |
 | ⌃⌘E | Extensions |
 | ⌃⌘K | Quick Actions |
 | ↑ ↓ / Return / ⌘1–9 | Pick and paste a clipboard item |

@@ -99,6 +99,7 @@ struct ClipboardView: View {
                                 Button { store.copy(selected) } label: { Label("Copy", systemImage: "doc.on.doc") }
                                 if let text = selected.text {
                                     Button {
+                                        AskSession.shared.context = nil
                                         AskSession.shared.prompt = text
                                         AskSession.shared.result = nil
                                         NotchController.shared.expand(tab: .ask, viaKeyboard: true)
@@ -180,6 +181,7 @@ struct ClipRow: View {
             Button("Copy") { store.copy(item) }
             if let text = item.text {
                 Button("Explain in Ask…") {
+                    AskSession.shared.context = nil
                     AskSession.shared.prompt = "Explain this briefly:\n\n" + text
                     AskSession.shared.result = nil
                     NotchController.shared.expand(tab: .ask, viaKeyboard: true)

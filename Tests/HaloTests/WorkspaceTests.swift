@@ -48,6 +48,10 @@ final class WorkspaceTests: XCTestCase {
         try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: url)
         let text = try await TextRecognition.recognize(url)
         XCTAssertTrue(text.localizedCaseInsensitiveContains("Clipboard"))
+        let jpeg = try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [:]))
+        let (question, imageData) = try await ScreenContext.image("Test", jpeg).prepare("Explain", textOnly: true)
+        XCTAssertTrue(question.localizedCaseInsensitiveContains("Clipboard"))
+        XCTAssertNil(imageData)
     }
 }
 
