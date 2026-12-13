@@ -28,6 +28,7 @@ let data,
   recorder,
   editing = false;
 const tabs = {
+  today: "#95baff",
   clipboard: "#6bc4ff",
   shelf: "#ffb064",
   ask: "#62ead6",
@@ -58,6 +59,7 @@ function select(name) {
   if (data) render();
 }
 function render() {
+  if (tab === "today") today();
   if (tab === "clipboard") clips();
   if (tab === "shelf") files();
   if (tab === "actions") actions();
@@ -66,6 +68,7 @@ function render() {
 }
 async function refresh() {
   data = await call("state");
+  if (tab === "today" && !$("agents").hidden) showAgents();
   if (["clipboard", "shelf", "actions"].includes(tab)) render();
   else if (
     tab === "extensions" &&
@@ -422,6 +425,7 @@ function focusTimer() {
       mins,
       button("Start", () => {
         if (mins.checkValidity() && mins.value) {
+          round = 0;
           countdown = Date.now() + Number(mins.value) * 60000;
           dialog.close();
         }
@@ -434,7 +438,7 @@ function focusTimer() {
         dialog.close();
       }),
       button("Reset", () => {
-        countdown = remaining = 0;
+        countdown = remaining = round = 0;
         dialog.close();
       }),
     ),
@@ -443,7 +447,15 @@ function focusTimer() {
 setInterval(() => {
   if (countdown && Date.now() >= countdown) {
     countdown = remaining = 0;
-    call("notify", "Focus complete");
+    if (round && round < 7) {
+      round++;
+      const rest = round % 2 === 0;
+      countdown = Date.now() + (rest ? 5 : 25) * 60000;
+      call("notify", rest ? "Break · 5 min" : "Focus · 25 min");
+    } else {
+      round = 0;
+      call("notify", "Focus complete");
+    }
   }
   const s = Math.max(
     0,
@@ -452,7 +464,8 @@ setInterval(() => {
   const text = s
     ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
     : "";
-  $("timer").textContent = text || "Focus";
+  $("timer").textContent =
+    (round ? (round % 2 ? "Focus " : "Break ") : "") + (text || "Focus");
   $("clock").textContent = text;
 }, 500);
 $("timer").onclick = focusTimer;
@@ -653,7 +666,7 @@ function settings() {
   );
   $("api").textContent = data.api ? "Disable local API" : "Enable local API";
   $("keys").textContent =
-    "Ctrl + Alt + V / S / J / K / E opens the five tabs. U opens the window picker, Shift + U selects an area.";
+    "Ctrl + Alt + T / V / S / J / K / E opens the six tabs. U opens the window picker, Shift + U selects an area.";
   call("shortcuts").then((failed) => {
     if (failed.length)
       $("keys").textContent += " Unavailable: " + failed.join(", ");
@@ -668,17 +681,29 @@ $("api").onclick = async () => {
 for (const element of document.querySelectorAll("select,textarea,input")) {
   element.setAttribute("aria-label", element.placeholder || element.id);
 }
-const ready = refresh().then(() => select("ask"));
+const ready = refresh().then(() => select("today"));
 window.haloSmoke = async () => {
   await ready;
   for (const name of Object.keys(tabs)) {
     select(name);
     if ($(name).hidden) return false;
   }
+  select("today");
+  $("tasksMode").click();
+  $("newTask").value = "Smoke fixture";
+  $("newTask").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  const saved = await call("state");
+  if (saved.today?.tasks?.[0]?.text !== "Smoke fixture") return false;
+  $("notesMode").click();
+  $("accounts").click();
+  if (!dialog.open) return false;
+  dialog.close();
   select("preferences");
   const png = document.querySelector("header img");
   await png.decode();
   return (
+    $("accounts") &&
+    $("player") &&
     data.extensions.length === 7 &&
     $("tiles").children.length >= 6 &&
     $("providers").children.length === 3 &&

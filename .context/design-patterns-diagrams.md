@@ -139,3 +139,16 @@ flowchart LR
   Workspace -->|HALO-STR-001| Clients
   Workspace -->|HALO-FAC-001| SafeStorage
 ```
+
+## Today integrations
+
+```mermaid
+flowchart LR
+  Calendar[EventKit] --> Agenda[Agenda · HALO-SGL-001]
+  Agenda -->|HALO-OBS-001| TodayView
+  Players -->|HALO-PCN-001| MediaPanel --> TodayView
+  Downloads -->|HALO-EDC-001| LiveStatus --> TodayView
+  Browser[OAuth browser] --> CalendarProvider[Desktop calendar · HALO-STR-001] --> Panel
+  AgentHook -->|HALO-CHA-001| Loopback --> TodayView
+  Loopback --> Panel
+```

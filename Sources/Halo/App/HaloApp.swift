@@ -54,10 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if CommandLine.arguments.contains("--action-settings") { SettingsWindow.show(tab: .actions) }
             return
         }
+        LiveStatus.shared.configure()
         setupStatusItem()
 
         let mods = UInt32(controlKey | cmdKey)
         hotkeys = [
+            HotKey(keyCode: UInt32(kVK_ANSI_T), modifiers: mods, id: 8) { NotchController.shared.toggle(tab: .today) },
             HotKey(keyCode: UInt32(kVK_ANSI_V), modifiers: mods, id: 1) { NotchController.shared.toggle(tab: .clipboard) },
             HotKey(keyCode: UInt32(kVK_ANSI_S), modifiers: mods, id: 2) { NotchController.shared.toggle(tab: .shelf) },
             HotKey(keyCode: UInt32(kVK_ANSI_U), modifiers: mods | UInt32(shiftKey), id: 7) {
@@ -79,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = HaloMark.menuImage()
         let menu = NSMenu()
+        menu.addItem(item("Today", "t") { NotchController.shared.expand(tab: .today, viaKeyboard: true) })
         menu.addItem(item("Clipboard", "v") { NotchController.shared.expand(tab: .clipboard, viaKeyboard: true) })
         menu.addItem(item("Shelf", "s") { NotchController.shared.expand(tab: .shelf, viaKeyboard: true) })
         menu.addItem(item("Actions", "k") { NotchController.shared.expand(tab: .actions, viaKeyboard: true) })

@@ -30,6 +30,10 @@ The Mac build is ad-hoc signed and lacks Apple notarization. Windows builds are 
 
 ## What's new
 
+**0.5.0 · Today** brings your next meeting, current player, notes, tasks, focus rounds and agent updates into one tab. Press **⌃⌘T** on Mac or **Ctrl+Alt+T** on Windows and Linux. [Connect Spotify, Google Calendar and Microsoft 365](docs/today.md) · [Feature comparison and remaining gaps](docs/feature-review.md)
+
+![Today with sample work and personal calendars](docs/screenshots/today.png)
+
 - **0.4.1 · Privacy update.** Extension approvals follow the version of the file you reviewed. Halo limits the environment passed to local clients and shell commands. The Mac helper keeps its API token out of command arguments. [Read the review](docs/security-review.md).
 - **0.4.0 · Three desktops.** Windows and Linux get standalone apps with all five tabs. Each release includes checksums and runs launch checks on all three systems.
 - **Ribbon · Design system 2.0.** A glass H icon, a monochrome menu mark and an interactive guide. [See the original concepts](docs/design/identity-studies.png).
@@ -191,6 +195,7 @@ For pasting straight into apps, allow Halo in **System Settings › Privacy & Se
 
 | Keys | Action |
 |---|---|
+| ⌃⌘T | Today |
 | ⌃⌘V | Clipboard |
 | ⌃⌘S | Shelf |
 | ⌃⌘J | Ask |

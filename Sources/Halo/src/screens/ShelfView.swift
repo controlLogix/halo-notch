@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ShelfView: View {
+    @EnvironmentObject private var state: NotchState
     var dropTargeted: Bool
     @ObservedObject var shelf = ShelfStore.shared
 
@@ -33,6 +34,10 @@ struct ShelfView: View {
             }
 
             section("File shelf", trailing: AnyView(HStack {
+                if let latest = state.latestDownload {
+                    Button("Latest download") { NSWorkspace.shared.activateFileViewerSelecting([latest]) }
+                        .buttonStyle(.haloGlass).help(latest.lastPathComponent)
+                }
                 Button(action: chooseFiles) { Label("Add files", systemImage: "plus") }.buttonStyle(.haloGlass)
                 if !shelf.dropped.isEmpty { Button("Clear") { shelf.clearDropped() }.buttonStyle(.haloGlass) }
             })) {
@@ -123,6 +128,14 @@ struct ShelfTile: View {
             if !removable { Button("Keep on shelf") { ShelfStore.shared.add(urls: [file.url]) } }
             if UTType(filenameExtension: file.url.pathExtension)?.conforms(to: .image) == true {
                 Button("Copy text from image") { TextRecognition.copy(from: file.url) }
+            }
+            let formats = ShelfConversion.targets(for: file.url)
+            if !formats.isEmpty {
+                Menu("Convert a copy") {
+                    ForEach(formats, id: \.self) { format in
+                        Button(format.rawValue.uppercased()) { format.export(file.url) }
+                    }
+                }
             }
             Button("Copy") { ShelfStore.shared.copyToClipboard(file) }
             Button("Reveal in Finder") { revealInFinder(file.url) }

@@ -45,7 +45,10 @@ jobs:
         run: |
           set -eu
           binary=build/Halo.app/Contents/MacOS/Halo
-          lipo "$binary" -verify_arch x86_64 arm64
+          archs=$(lipo -archs "$binary")
+          for architecture in x86_64 arm64; do
+            grep -qw "$architecture" <<< "$archs"
+          done
           codesign --verify --strict --deep build/Halo.app
           "$binary" --design &
           pid=$!

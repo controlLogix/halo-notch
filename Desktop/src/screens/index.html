@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="panel.css" />
     <script defer src="../components/atoms/Controls/index.js"></script>
     <script defer src="../components/molecules/Row/index.js"></script>
+    <script defer src="today.js"></script>
     <script defer src="panel.js"></script>
   </head>
   <body>
@@ -24,6 +25,59 @@
         ><button id="close" title="Collapse (Esc)">−</button>
       </header>
       <div id="pages">
+        <section id="today" hidden>
+          <article class="agenda">
+            <div class="bar">
+              <h2>Agenda</h2>
+              <button id="now">Today</button
+              ><button id="accounts">Calendars</button>
+            </div>
+            <div class="bar">
+              <button id="yesterday" title="Previous day">‹</button
+              ><input type="date" id="day" /><button
+                id="tomorrow"
+                title="Next day"
+              >
+                ›</button
+              ><button id="sync">Refresh</button>
+            </div>
+            <div id="events"></div>
+          </article>
+          <div class="side">
+            <article class="media">
+              <div class="bar">
+                <h2 id="track">Media</h2>
+                <select id="player">
+                  <option>System</option>
+                  <option>Spotify</option>
+                </select>
+              </div>
+              <small id="artist"></small>
+              <div class="bar">
+                <button id="previous" title="Previous">◀◀</button
+                ><button class="primary" id="toggle">Play / pause</button
+                ><button id="next" title="Next">▶▶</button>
+              </div>
+            </article>
+            <article class="workspace">
+              <div class="bar">
+                <button id="notesMode">Notes</button
+                ><button id="tasksMode">Tasks</button
+                ><button id="pomodoro">Pomodoro</button
+                ><button id="agentsMode">Agents</button>
+              </div>
+              <div id="agents" hidden></div>
+              <textarea
+                id="scratch"
+                placeholder="Write a local note…"
+              ></textarea>
+              <div id="checklist" hidden>
+                <input id="newTask" placeholder="Add a task and press Enter" />
+                <div id="tasks"></div>
+              </div>
+            </article>
+          </div>
+        </section>
         <section id="clipboard">
           <div class="bar">
             <input

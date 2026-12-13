@@ -1,4 +1,4 @@
-# Halo design system · Ribbon 2.0
+# Halo design system · Ribbon 2.1
 
 ![Ribbon design guide](guide.png)
 
@@ -27,6 +27,7 @@ The mark uses a 24-unit square with 7.5-unit stems and round ends. The band rise
 | Role | Value | Use |
 | --- | --- | --- |
 | Spectrum | Blue → periwinkle → violet | Brand mark on ink |
+| Today | Cornflower blue | Agenda, media, notes and status |
 | Clipboard / Shelf | Sky / apricot | Copied material / saved files |
 | Ask / Actions / Extensions | System mint / system pink / lavender | AI / commands / integrations |
 | Ink / opaqueInk | Midnight glass backing / solid near-black | Panel with standard / increased contrast or reduced transparency |
@@ -47,6 +48,7 @@ The mark uses a 24-unit square with 7.5-unit stems and round ends. The band rise
 
 | Version | App | Decision | Review evidence |
 | --- | --- | --- | --- |
+| 2.1 · 2026-12-13 | 0.5.0 | Added the Today accent and a two-column layout. Compact Mac rails reserve the center for the camera. | [Today](../screenshots/today.png) · [Desktop](../screenshots/desktop-today.png) |
 | 2.0 · 2026-12-12 | 0.3.2 | Adopted study 02, Ribbon, as the preferred Halo identity. Changed the mark and spectrum while preserving all five tab accents. | [Guide](guide.png) · [Ask](../screenshots/ask.png) · [Settings](../screenshots/editor.png) |
 | 1.0 · 2026-12-12 | 0.3.1 | Selected Eclipse, established tokens and interactive guide. Existing tab colors retained for continuity. | [Eclipse guide](https://github.com/controlLogix/halo-notch/blob/d3131a5/docs/design/guide.png) · [Original master](../../Resources/Brand/Eclipse.png) |
 

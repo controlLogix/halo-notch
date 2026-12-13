@@ -6,13 +6,13 @@ final class NotchState: ObservableObject {
     static let shared = NotchState()
 
     enum Tab: String, CaseIterable, Identifiable {
-        case clipboard, shelf, ask, extensions, actions
+        case today, clipboard, shelf, ask, extensions, actions
         var id: String { rawValue }
         var title: String {
-            switch self { case .clipboard: "Clipboard"; case .shelf: "Shelf"; case .ask: "Ask"; case .extensions: "Extensions"; case .actions: "Actions" }
+            switch self { case .today: "Today"; case .clipboard: "Clipboard"; case .shelf: "Shelf"; case .ask: "Ask"; case .extensions: "Extensions"; case .actions: "Actions" }
         }
         var icon: String {
-            switch self { case .clipboard: "doc.on.clipboard"; case .shelf: "tray.full"; case .ask: "sparkles"; case .extensions: "puzzlepiece.extension"; case .actions: "square.grid.2x2.fill" }
+            switch self { case .today: "sun.max.fill"; case .clipboard: "doc.on.clipboard"; case .shelf: "tray.full"; case .ask: "sparkles"; case .extensions: "puzzlepiece.extension"; case .actions: "square.grid.2x2.fill" }
         }
     }
 
@@ -31,10 +31,12 @@ final class NotchState: ObservableObject {
             }
         }
     }
+    @Published var latestDownload: URL?
+    @Published var activity: [AgentActivity] = []
     @Published var keepOpen = false
     @Published var focus = FocusCountdown()
     @Published var expanded = false
-    @Published var tab: Tab = .clipboard
+    @Published var tab: Tab = .today
     @Published var toast: Toast?
     @Published var notchSize = CGSize(width: 200, height: 32)
     @Published var hasNotch = true
@@ -109,8 +111,15 @@ final class NotchController {
         installEventMonitors()
     }
 
+    static func screenKey(_ screen: NSScreen) -> String {
+        let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+        return number?.stringValue ?? screen.localizedName
+    }
+
     private func targetScreen() -> NSScreen {
-        NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? NSScreen.screens[0]
+        if !Demo.on, let selected = UserDefaults.standard.string(forKey: "panel.display"),
+           let screen = NSScreen.screens.first(where: { Self.screenKey($0) == selected }) { return screen }
+        return NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? NSScreen.screens[0]
     }
 
     func layout() {
@@ -133,7 +142,7 @@ final class NotchController {
     private var notchHotRect: NSRect {
         let pf = panel.frame
         let ns = state.notchSize
-        var w = ns.width + (state.focus.active ? 144 : AskSession.shared.task == nil ? 24 : 82)
+        var w = ns.width + (state.focus.active ? 144 : AskSession.shared.task != nil ? 82 : Agenda.shared.minutes != nil ? 112 : 24)
         var h = ns.height + 6
         if state.toast != nil { w = ns.width + 280; h = ns.height + 44 }
         return NSRect(x: pf.midX - w / 2, y: pf.maxY - h, width: w, height: h)
@@ -147,8 +156,8 @@ final class NotchController {
     private func tick() {
         if AskSession.shared.capturing { return }
         if state.focus.expired(at: Date()) {
-            state.focus = FocusCountdown()
-            state.showToast(icon: "checkmark.circle.fill", title: "Focus complete", body: "Time for a break")
+            let message = state.focus.advance()
+            state.showToast(icon: "checkmark.circle.fill", title: message, tab: .today)
         }
         if Demo.on { panel.ignoresMouseEvents = false; return }
         let m = NSEvent.mouseLocation
@@ -176,7 +185,7 @@ final class NotchController {
             if expandedRect.contains(m) {
                 leaveStart = nil
                 openedByKeyboard = false
-            } else if state.tab == .ask && (AskSession.shared.task != nil || panel.firstResponder is NSTextView) {
+            } else if (state.tab == .ask && AskSession.shared.task != nil) || panel.firstResponder is NSTextView {
                 leaveStart = nil
             } else if !state.keepOpen && !openedByKeyboard && !buttonDown {
                 if leaveStart == nil { leaveStart = Date() }

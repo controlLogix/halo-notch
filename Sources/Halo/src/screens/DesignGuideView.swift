@@ -5,7 +5,7 @@ struct DesignGuideView: View {
     private let samples: [(String, Color)] = [
         ("Clipboard", HaloDesign.Accent.clipboard), ("Shelf", HaloDesign.Accent.shelf),
         ("Ask", HaloDesign.Accent.ask), ("Actions", HaloDesign.Accent.actions),
-        ("Extensions", HaloDesign.Accent.extensions)
+        ("Extensions", HaloDesign.Accent.extensions), ("Today", HaloDesign.Accent.today)
     ]
     @State private var active = 2
     @State private var selected = true
@@ -23,7 +23,7 @@ struct DesignGuideView: View {
                 Image(nsImage: HaloMark.artwork).resizable().frame(width: 96, height: 96)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Halo").font(.system(size: 38, weight: .bold, design: .rounded))
-                    Text("Ribbon  /  Design system  2.0").foregroundStyle(.secondary)
+                    Text("Ribbon  /  Design system  2.1").foregroundStyle(.secondary)
                 }
                 Spacer()
                 HaloMark().fill(HaloDesign.spectrum).frame(width: 56, height: 56)

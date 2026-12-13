@@ -41,6 +41,11 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
     paused: true,
     ...read(config, {}),
   };
+  let activity = [];
+  const agenda = require("./calendar.cjs");
+  const { media } = require("./media.cjs");
+  state.accounts ??= [];
+  state.today ??= { note: "", tasks: [], player: "System" };
   let watcher;
   function watch() {
     watcher?.close();
@@ -258,6 +263,36 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
       case "POST /v1/shelf":
         shelf(b.paths || [b.path]);
         break;
+      case "POST /v1/agents": {
+        const { agent, status, id, progress } = b;
+        if (
+          !["Claude Code", "Codex", "Cursor", "Other"].includes(agent) ||
+          !["working", "waiting", "done", "failed"].includes(status) ||
+          typeof id !== "string" ||
+          !id.length ||
+          id.length > 100
+        )
+          throw Error("Invalid agent status");
+        activity = [
+          {
+            agent,
+            status,
+            id,
+            progress:
+              Number.isInteger(progress) && progress >= 0 && progress <= 100
+                ? progress
+                : null,
+          },
+          ...activity.filter((item) => item.id !== id),
+        ].slice(0, 12);
+        if (status !== "working")
+          notify(
+            agent,
+            status === "waiting" ? "Review in your client" : status,
+          );
+        refresh();
+        break;
+      }
       case "POST /v1/notify":
         notify(b.title, b.body);
         break;
@@ -332,6 +367,126 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
   }
   return async function handle(cmd, b = {}) {
     switch (cmd) {
+      case "dismissAgent":
+        activity = activity.filter((item) => item.id !== b);
+        refresh();
+        return;
+      case "today":
+        state.today = {
+          note: String(b.note),
+          tasks: b.tasks.slice(0, 500),
+          player: b.player,
+        };
+        save();
+        return;
+      case "media":
+        if (smoke)
+          return {
+            title: "Studio session",
+            artist: "Sample player",
+            playing: false,
+          };
+        try {
+          return await media(b.source, b.action);
+        } catch {
+          return {
+            title: "No active player",
+            artist:
+              process.platform === "linux"
+                ? "Install playerctl and open a player"
+                : "Open a media session to connect",
+          };
+        }
+      case "calendarConnect": {
+        if (smoke || !(await secure()))
+          throw Error("Unlock the system key store before signing in.");
+        const { provider, clientId, calendarId, label, secret } = b;
+        if (!label.trim()) throw Error("Give the account a name.");
+        const id = require("node:crypto").randomUUID();
+        const refreshToken = await agenda.authorize(
+          { provider, clientId, secret },
+          (url) => shell.openExternal(url),
+        );
+        const encrypted = await safeStorage.encryptStringAsync(
+          JSON.stringify({ refresh: refreshToken, secret }),
+        );
+        state.keys["calendar:" + id] = encrypted.toString("base64");
+        state.accounts.push({ id, provider, clientId, calendarId, label });
+        save();
+        return;
+      }
+      case "calendarRemove":
+        state.accounts = state.accounts.filter((a) => a.id !== b);
+        delete state.keys["calendar:" + b];
+        save();
+        return;
+      case "calendarToggle": {
+        const account = state.accounts.find((a) => a.id === b);
+        if (account) account.hidden = !account.hidden;
+        save();
+        return;
+      }
+      case "agenda": {
+        if (smoke)
+          return [
+            {
+              label: "Work · Microsoft 365",
+              title: "Planning sync",
+              start: Date.now() + 1800000,
+              end: Date.now() + 3600000,
+            },
+            {
+              label: "Studio · Google",
+              title: "Design review",
+              start: Date.now() + 5400000,
+              end: Date.now() + 7200000,
+            },
+          ];
+        const rows = await Promise.all(
+          state.accounts
+            .filter((a) => !a.hidden)
+            .map(async (account) => {
+              try {
+                const keyName = "calendar:" + account.id;
+                const credentials = JSON.parse(await key(keyName));
+                const meetings = await agenda.events(
+                  { ...account, ...credentials },
+                  b.start,
+                  b.end,
+                  async (refresh) => {
+                    const encrypted = await safeStorage.encryptStringAsync(
+                      JSON.stringify({ ...credentials, refresh }),
+                    );
+                    if (state.accounts.includes(account)) {
+                      state.keys[keyName] = encrypted.toString("base64");
+                      save();
+                    }
+                  },
+                );
+                return meetings.map((item) => ({
+                  ...item,
+                  label: account.label,
+                }));
+              } catch {
+                return [
+                  {
+                    label: account.label,
+                    error: true,
+                    title: "Check keyring or reconnect calendar",
+                  },
+                ];
+              }
+            }),
+        );
+        return rows.flat().sort((x, y) => (x.start || 0) - (y.start || 0));
+      }
+      case "join": {
+        const link = agenda.meeting(b);
+        if (!link || link.url !== b || smoke)
+          throw Error("Unsupported meeting link");
+        await shell.openExternal(link.url);
+        return;
+      }
       case "model":
         if (!Object.hasOwn(providers, b.provider))
           throw Error("Unknown provider");
@@ -340,6 +495,7 @@ module.exports = function workspace(folder, assets, open, refresh, smoke) {
       case "state":
         return {
           ...state,
+          activity,
           keys: Object.keys(state.keys),
           secure: await secure(),
           extensions: describe(),

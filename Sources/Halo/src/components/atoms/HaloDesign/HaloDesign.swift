@@ -10,6 +10,7 @@ enum HaloDesign {
     static let opaqueInk = Color(white: 0.065)
 
     enum Accent {
+        static let today = Color(red: 0.54, green: 0.72, blue: 1)
         static let clipboard = Color(red: 0.42, green: 0.77, blue: 1)
         static let shelf = Color(red: 1, green: 0.69, blue: 0.39)
         static let ask = Color.mint

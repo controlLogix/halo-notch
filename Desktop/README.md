@@ -6,7 +6,9 @@ Run from Desktop with Node 24 and npm. Use `npm ci --ignore-scripts`, `npm test`
 
 ## Shortcuts and controls
 
-Use Ctrl+Alt with V for Clipboard, S for Shelf, J for Ask, K for Actions and E for Extensions. U picks a window. Shift+U picks a display for cropping. Ctrl+Enter submits a draft. Shortcuts already taken by another app are listed in Settings. Esc collapses the window. Click the tray icon or hover over the pill to expand. Settings → Quit Halo stops the app.
+See [Today](../docs/today.md) for media controls, multi-account calendars and hook setup.
+
+Use Ctrl+Alt with T for Today, V for Clipboard, S for Shelf, J for Ask, K for Actions and E for Extensions. U picks a window. Shift+U picks a display for cropping. Ctrl+Enter submits a draft. Shortcuts already taken by another app are listed in Settings. Esc collapses the window. Click the tray icon or hover over the pill to expand. Settings → Quit Halo stops the app.
 
 - Enable Clipboard history only when wanted. The app polls text and images, checks common concealed formats and stores up to 100 items or 24 million characters including pinned entries. App-specific exclusion is unavailable. History is ordinary local data. Remove sensitive entries individually. Clear keeps pinned entries.
 - Drop files on the panel to keep references in Shelf. Watch captures adds new media from a chosen folder. Move files using the native file manager. Stopping the watcher leaves existing references in place.

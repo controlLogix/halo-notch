@@ -73,6 +73,9 @@ struct SettingsView: View {
 }
 
 struct GeneralSettings: View {
+    @AppStorage("today.power") var power = false
+    @AppStorage("today.downloads") var downloads = false
+    @AppStorage("panel.display") var display = ""
     @AppStorage(Pref.hoverDelay) var hoverDelay = 0.12
     @AppStorage(Pref.screenshotToasts) var screenshotToasts = true
     @AppStorage(Pref.screenshotFolder) var screenshotFolder = ""
@@ -85,10 +88,23 @@ struct GeneralSettings: View {
                     do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
                     catch { launchAtLogin = SMAppService.mainApp.status == .enabled }
                 }
+            Picker("Panel display", selection: $display) {
+                Text("Automatic").tag("")
+                ForEach(NSScreen.screens, id: \.self) { screen in
+                    Text(screen.localizedName).tag(NotchController.screenKey(screen))
+                }
+            }.onChange(of: display) { NotchController.shared.layout() }
             LabeledContent("Hover delay") {
                 Slider(value: $hoverDelay, in: 0...0.8) { Text("") }
                 Text("\(Int(hoverDelay * 1000)) ms").monospacedDigit().frame(width: 60)
             }
+            Toggle("Power connection and low battery alerts", isOn: $power)
+                .onChange(of: power) { LiveStatus.shared.configure() }
+            Toggle("Alert when files appear in Downloads", isOn: $downloads)
+                .onChange(of: downloads) {
+                    if !downloads { NotchState.shared.latestDownload = nil }
+                    LiveStatus.shared.configure()
+                }
             Toggle("Show a notch alert when a screenshot or recording is saved", isOn: $screenshotToasts)
             LabeledContent("Screenshot folder") {
                 TextField("Uses the macOS setting", text: $screenshotFolder)
@@ -96,6 +112,7 @@ struct GeneralSettings: View {
                 Text(Paths.screenshotFolder.path).font(.caption).foregroundStyle(.secondary)
             }
             Section("Shortcuts") {
+                LabeledContent("Open Today", value: "⌃⌘T")
                 LabeledContent("Open clipboard", value: "⌃⌘V")
                 LabeledContent("Open shelf", value: "⌃⌘S")
                 LabeledContent("Open actions", value: "⌃⌘K")

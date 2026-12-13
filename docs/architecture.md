@@ -66,3 +66,11 @@ The Swift app remains the native Mac implementation. The requested independent W
 The Electron main process owns the tray, file and clipboard access, permissions, AI calls and HTTP listener. A sandboxed local renderer uses a narrow preload bridge and text nodes for external content. The ports share Ribbon assets and extension manifests. OS integration and provider behavior differ as tracked in Desktop/README.md. Linux and Windows use OS-backed storage for encrypted keys. Local profile data and capture files require the normal protections of the signed-in user account.
 
 The release workflow checks version consistency, packages each target on its host OS, runs startup checks and publishes archives with SHA-256 checksums only for matching version tags. Branch runs produce test artifacts.
+
+## Today · 0.5.0
+
+Today is a first-party tab. The Mac host keeps a shared EventKit store for week navigation and the optional next-meeting countdown. The media controller asks the selected running player for status while Today is open. Source selection is explicit. Calendar reads and media control are independent. LiveStatus owns the optional power timer and Downloads directory watcher. Conversion exports separate files from Shelf.
+
+The Electron host owns OAuth and system media requests. The browser callback uses a short-lived loopback listener distinct from the local automation API. Calendar tokens and the Google desktop client secret go through OS-backed encryption. Only event display fields and validated meeting URLs cross the preload bridge. The renderer keeps the selected day and discards superseded responses. Hook updates enter the existing authenticated API and stay in memory on both targets. They never dispatch tool approvals or expose meeting details.
+
+This favors existing macOS accounts over another sign-in. Desktop requires a provider application registration and work-tenant consent, but can run without a Mac. Neither calendar path requires Halo-operated servers. See the [setup and scope](today.md) for data handling and provider permissions.

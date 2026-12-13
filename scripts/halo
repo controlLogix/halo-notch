@@ -3,7 +3,7 @@
 #   halo notify "Title" ["Body"] [sf.symbol]
 #   halo copy "text"
 #   halo shelf <file> [file…]
-#   halo open [clipboard|shelf|ask|extensions|actions]
+#   halo open [today|clipboard|shelf|ask|extensions|actions]
 #   halo clipboard [limit]
 #   halo extensions
 #   halo run <extension-id> <action-id> ["input"]

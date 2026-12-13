@@ -126,6 +126,15 @@ final class LocalAPIServer {
             ShelfStore.shared.add(urls: urls)
             respond(c, 200, ["added": urls.count])
 
+        case ("POST", ["v1", "agents"]):
+            guard let update = AgentActivity(json) else { respond(c, 400, ["error": "Invalid agent status"]); return }
+            state.activity = [update] + state.activity.filter { $0.id != update.id }.prefix(11)
+            if update.status != .working {
+                state.showToast(icon: update.status == .waiting ? "hand.raised.fill" : "sparkles",
+                                title: update.agent, body: update.status == .waiting ? "Review in your client" : update.status.rawValue,
+                                tab: .today)
+            }
+            respond(c, 200, ["ok": true])
         case ("POST", ["v1", "notify"]):
             let title = json["title"] as? String ?? "Notification"
             state.showToast(icon: json["icon"] as? String ?? "bell.fill", title: title,

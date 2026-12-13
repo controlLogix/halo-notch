@@ -15,3 +15,9 @@ Please use [Report a vulnerability](https://github.com/controlLogix/halo-notch/s
 ## Distribution
 
 Download archives from [Halo releases](https://github.com/controlLogix/halo-notch/releases). Compare SHA-256 with SHA256SUMS from that release. Checksums detect differences from the published archives. The Mac app is ad-hoc signed and lacks notarization. Windows and Linux packages are unsigned. See the [review scope and residual risks](docs/security-review.md).
+
+## Today integrations
+
+Calendar connections are optional. macOS uses accounts already added to Calendar. On Windows and Linux, use only an OAuth client registration you control or that your employer approved. Tokens are encrypted locally, while calendar labels, client IDs, notes, tasks and preferences are ordinary local profile data. Calendar titles and meeting links are excluded from the loopback API. Meeting links still come from invitations, so verify the sender. See [Today setup](docs/today.md) for disconnection and provider revocation.
+
+Media controls act on an installed player. Enabling Spotify artwork lets Halo request cover images from Spotify. Local timed text stays in memory. The agent hook publishes status and a hashed identifier, without prompts or tool arguments. A notification never grants approval.

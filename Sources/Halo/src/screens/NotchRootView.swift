@@ -26,13 +26,14 @@ struct NotchRootView: View {
 
 struct CollapsedView: View {
     @EnvironmentObject var state: NotchState
+    @ObservedObject private var agenda = Agenda.shared
     @ObservedObject private var ask = AskSession.shared
 
     var body: some View {
         let ns = state.notchSize
         let toast = state.toast
         let working = ask.task != nil
-        let w = ns.width + (toast != nil ? 260 : state.focus.active ? 142 : working ? 76 : state.hovering ? 16 : 0)
+        let w = ns.width + (toast != nil ? 260 : state.focus.active ? 142 : working ? 76 : agenda.minutes != nil ? 112 : state.hovering ? 16 : 0)
         let h = toast != nil ? ns.height + 38 : (state.hovering ? ns.height + 4 : ns.height)
 
         ZStack(alignment: .bottom) {
@@ -74,11 +75,21 @@ struct CollapsedView: View {
                 .padding(.horizontal, 16)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Waiting for an answer")
+            } else if let minutes = agenda.minutes {
+                HStack {
+                    Image(systemName: "calendar")
+                    Spacer()
+                    Text("\(minutes)m").monospacedDigit()
+                }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(HaloDesign.Accent.today)
+                .padding(.horizontal, 14).frame(height: ns.height)
+                .accessibilityLabel("Next event in \(minutes) minutes")
             }
         }
         .frame(width: w, height: h)
         .contentShape(Rectangle())
-        .onTapGesture { NotchController.shared.expand(tab: toast?.tab ?? (working ? .ask : nil)) }
+        .onTapGesture { NotchController.shared.expand(tab: toast?.tab ?? (working ? .ask : agenda.minutes != nil ? .today : nil)) }
         .animation(.spring(response: 0.32, dampingFraction: 0.88), value: working)
         .animation(.spring(response: 0.35, dampingFraction: 0.75), value: state.hovering)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: toast)
@@ -96,6 +107,7 @@ struct ExpandedView: View {
     var body: some View {
         let size = NotchController.expandedSize
         let accent: Color = switch state.tab {
+        case .today: HaloDesign.Accent.today
         case .clipboard: HaloDesign.Accent.clipboard
         case .shelf: HaloDesign.Accent.shelf
         case .ask: HaloDesign.Accent.ask
@@ -106,6 +118,7 @@ struct ExpandedView: View {
             header
         } content: {
             switch state.tab {
+            case .today: TodayView()
             case .clipboard: ClipboardView()
             case .shelf: ShelfView(dropTargeted: dropTargeted)
             case .ask: AskView()
@@ -114,7 +127,7 @@ struct ExpandedView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let toast = state.toast, toast.tab == .actions || toast.tab == .clipboard || toast.icon == "text.viewfinder" || toast.icon == "checkmark.circle.fill" {
+            if let toast = state.toast, toast.tab == .today || toast.tab == .shelf || toast.tab == .actions || toast.tab == .clipboard || toast.icon == "text.viewfinder" || toast.icon == "checkmark.circle.fill" {
                 Label(toast.title, systemImage: toast.icon)
                     .font(.callout.bold()).padding(.horizontal, 16).padding(.vertical, 9)
                     .haloGlass(Capsule()).padding(.bottom, 30).allowsHitTesting(false)
@@ -143,7 +156,7 @@ struct ExpandedView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: tab.icon)
-                            if selected && (!state.hasNotch || state.notchSize.width < 232) { Text(tab.title).fixedSize() }
+                            if selected && !state.hasNotch { Text(tab.title).fixedSize() }
                         }
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .padding(.horizontal, selected ? 9 : 7).frame(height: 27)
@@ -169,6 +182,7 @@ struct ExpandedView: View {
                         Button("End timer") { state.focus = FocusCountdown() }
                         Divider()
                     }
+                    Button("Start Pomodoro") { state.focus.startPomodoro() }
                     ForEach([5, 15, 25, 50], id: \.self) { minutes in
                         Button("Focus for \(minutes) minutes") { state.focus.start(minutes: minutes) }
                     }

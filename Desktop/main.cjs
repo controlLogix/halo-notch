@@ -174,12 +174,21 @@ app
       tray.on("click", () => open());
       tray.setContextMenu(
         Menu.buildFromTemplate(
-          ["Clipboard", "Shelf", "Ask", "Actions", "Extensions", "Settings"]
+          [
+            "Today",
+            "Clipboard",
+            "Shelf",
+            "Ask",
+            "Actions",
+            "Extensions",
+            "Settings",
+          ]
             .map((label) => ({ label, click: () => open(label.toLowerCase()) }))
             .concat([{ role: "quit" }]),
         ),
       );
       for (const [key, tab] of Object.entries({
+        T: "today",
         V: "clipboard",
         S: "shelf",
         J: "ask",

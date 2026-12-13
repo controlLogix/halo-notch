@@ -296,3 +296,103 @@ button:focus-visible {
     color: white;
   }
 }
+#today {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 14px;
+  height: 100%;
+}
+#today article {
+  background: #ffffff09;
+  border: 1px solid #ffffff19;
+  border-radius: 22px;
+  padding: 16px;
+  min-width: 0;
+  overflow: auto;
+}
+#today .side,
+.workspace,
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.workspace,
+#events,
+#tasks {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+#today .bar {
+  justify-content: space-between;
+}
+#today .media {
+  background: linear-gradient(135deg, #3463aa55, #9e4a991c);
+}
+.media small {
+  display: block;
+  margin: 0 0 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#track {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+#events .row div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+#events small {
+  display: block;
+  margin-top: 4px;
+}
+#events time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#newTask {
+  width: 100%;
+  margin-bottom: 6px;
+}
+#tasks input {
+  flex: none;
+}
+.done {
+  text-decoration: line-through;
+}
+#scratch {
+  background: #0c1224a6;
+}
+#checklist {
+  overflow: auto;
+}
+nav button {
+  padding: 8px 10px;
+}
+@media (max-width: 720px) {
+  #today {
+    display: flex;
+    height: auto;
+  }
+  #today .side {
+    min-height: 400px;
+  }
+}
+
+.workspace .bar button {
+  padding: 7px 9px;
+  font-size: 13px;
+}
+#agents {
+  overflow: auto;
+}
