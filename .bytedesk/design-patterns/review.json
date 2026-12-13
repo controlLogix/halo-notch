@@ -1,6 +1,6 @@
 {
-  "reviewer": "Codex, 2026-12-13. Reviewed desktop security changes, release pipeline and public documentation for 0.4.1.",
-  "sourceDigest": "a5c57378673cb8e4ab63b1659b24db2777d277dac9b3749556f2d46f74928082",
+  "reviewer": "Codex, 2026-12-13. Reviewed per-user Windows installer packaging for Halo 0.4.1.",
+  "sourceDigest": "e1f1dc221796c94271eaf2cfde1faa380720b5e3443fdb12c2d39f198eb8fcf6",
   "rules": {
     "DP001": {
       "status": "pass",
@@ -82,7 +82,7 @@
     },
     "DP007": {
       "status": "pass",
-      "rationale": "Swift remains dependency-free. Desktop pins its Electron and packaging tools with npm lockfile. Universal macOS build verified with arm64 and x86_64 slices. CI compares the tag against both app versions and requires startup checks before publication. Publication requires dependency, secret and extracted package checks in a read-only job.",
+      "rationale": "Swift remains dependency-free. Desktop pins its Electron and packaging tools with npm lockfile. Universal macOS build verified with arm64 and x86_64 slices. CI compares the tag against both app versions and requires startup checks before publication. Publication requires dependency, secret and extracted package checks in a read-only job. Inno Setup packages only the Windows application directory. The test job verifies installed file hashes, startup and removal before the separate publication job gets write access.",
       "evidence": [
         "Package.swift",
         "Resources/Info.plist",
@@ -90,7 +90,10 @@
         "scripts/icon.zsh",
         "Resources/Brand/Ribbon.png",
         "Desktop/package-lock.json",
-        ".github/workflows/release.yml"
+        ".github/workflows/release.yml",
+        "scripts/windows.iss",
+        "scripts/windows-installer.ps1",
+        ".github/workflows/windows-installer.yml"
       ]
     },
     "DP008": {

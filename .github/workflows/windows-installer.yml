@@ -1,0 +1,74 @@
+name: Windows installer for existing release
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/windows-installer]
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Get the approved portable release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content -Raw Desktop/package.json | ConvertFrom-Json).version
+          gh release download "v$version" -p Halo-Windows-x64.zip -p SHA256SUMS
+          if ($LASTEXITCODE -ne 0) { throw 'Release download failed' }
+          $hash = (Get-FileHash Halo-Windows-x64.zip).Hash.ToLowerInvariant()
+          if (!(Get-Content SHA256SUMS).Contains("$hash  Halo-Windows-x64.zip")) { throw 'ZIP checksum mismatch' }
+          New-Item -ItemType Directory -Path build/desktop
+          tar.exe -xf Halo-Windows-x64.zip -C build/desktop
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP extraction failed' }
+      - name: Prepare Ribbon icon
+        working-directory: Desktop
+        run: |
+          npm ci --ignore-scripts
+          npm run prepare-assets
+      - name: Install compiler if missing
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
+      - name: Build and test per-user installer
+        shell: pwsh
+        run: ./scripts/windows-installer.ps1 -SmokeTest
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Halo-Windows-Setup
+          path: Halo-Windows-x64-Setup.exe
+          compression-level: 0
+          if-no-files-found: error
+
+  attach:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: Halo-Windows-Setup
+      - name: Add installer and separate checksum without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version Desktop/package.json)
+          sha256sum Halo-Windows-x64-Setup.exe > Halo-Windows-x64-Setup.exe.sha256
+          gh release upload "v$version" Halo-Windows-x64-Setup.exe Halo-Windows-x64-Setup.exe.sha256

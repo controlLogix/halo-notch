@@ -4,6 +4,10 @@ root="$RUNNER_TEMP/audit"
 extractor="$PWD/Desktop/node_modules/.bin/asar"
 cd "$root/input"
 sha256sum -c SHA256SUMS
+# Existing releases can gain an installer without replacing their original checksums.
+if [[ -f Halo-Windows-x64-Setup.exe.sha256 ]]; then
+  sha256sum -c Halo-Windows-x64-Setup.exe.sha256
+fi
 # Refuse accidental packaging of user-specific profiles or sign-in files.
 { unzip -Z1 Halo-Windows-x64.zip; unzip -Z1 Halo-macOS-universal.zip; tar -tzf Halo-Linux-x64.tar.gz; } > "$root/entries"
 if grep -Eiq '(^|/)(auth\.json|credentials\.json|api-token|workspace\.json|clipboard\.json|\.env(\..*)?|\.claude|\.codex|\.grok|[^/]*\.(key|p12|pem))(/|$)' "$root/entries"; then

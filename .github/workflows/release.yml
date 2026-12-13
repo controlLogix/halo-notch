@@ -97,6 +97,19 @@ jobs:
           }
           if ($process.ExitCode -ne 0) { throw "Window check failed ($($process.ExitCode))" }
           tar.exe -a -cf ../Halo-Windows-x64.zip -C ../build/desktop Halo-win32-x64
+      - name: Install compiler if missing
+        if: runner.os == 'Windows'
+        working-directory: .
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
+      - name: Build and test per-user installer
+        if: runner.os == 'Windows'
+        working-directory: .
+        shell: pwsh
+        run: ./scripts/windows-installer.ps1 -SmokeTest
       - name: Launch Linux package and archive
         if: runner.os == 'Linux'
         run: |
@@ -111,7 +124,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
-          path: Halo-${{ matrix.target }}-x64.*
+          path: Halo-${{ matrix.target }}-x64*
           if-no-files-found: error
           compression-level: 0
 
@@ -165,5 +178,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum Halo-macOS-universal.zip Halo-Windows-x64.zip Halo-Linux-x64.tar.gz > SHA256SUMS
+          sha256sum Halo-macOS-universal.zip Halo-Windows-x64.zip Halo-Windows-x64-Setup.exe Halo-Linux-x64.tar.gz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Halo $GITHUB_REF_NAME" --notes-file ../docs/release.md Halo-* SHA256SUMS

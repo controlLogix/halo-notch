@@ -16,3 +16,9 @@ Use Ctrl+Alt with V for Clipboard, S for Shelf, J for Ask, K for Actions and E f
 - Settings → Data folder opens the local profile. API keys are encrypted using Electron safeStorage. Linux requires a usable system keyring. Files and links added as actions remain readable in workspace.json. The optional [API](../docs/api.md) binds to 127.0.0.1 on port 48620. Its api-token file lives in the profile. Desktop returns shelf paths, redacts image content from API history and does not expose capture or camera commands.
 
 See the [release notes](../docs/release.md) for platform differences and prerequisites. Use a supported desktop session with screen-sharing portals on Wayland. Linux policies that prevent sandboxed applications from starting need distribution-specific packaging or administrator support.
+
+## Windows installer
+
+Choose [Halo-Windows-x64-Setup.exe](https://github.com/controlLogix/halo-notch/releases/latest/download/Halo-Windows-x64-Setup.exe) for a single download. The installer includes the Electron runtime. It installs for your account under `%LOCALAPPDATA%\Programs\Halo` and adds a Start menu entry. Quit Halo before updating. Uninstall through Windows Settings → Apps. Your user profile is kept separately. The installer is unsigned.
+
+To build on Windows x64, install Inno Setup 6, run `npm run package` from Desktop, then run `./scripts/windows-installer.ps1` in PowerShell from the repository root. CI tests a silent install, checks all packaged files by SHA-256, launches the installed app in smoke mode and uninstalls it.

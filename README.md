@@ -21,7 +21,7 @@
 | Platform | Release | Open |
 | --- | --- | --- |
 | macOS 14+ · Apple silicon and Intel | [Universal ZIP](https://github.com/controlLogix/halo-notch/releases/latest/download/Halo-macOS-universal.zip) | Extract Halo.app and move it to Applications |
-| Windows x64 · preview | [Windows ZIP](https://github.com/controlLogix/halo-notch/releases/latest/download/Halo-Windows-x64.zip) | Extract the entire folder and launch Halo.exe |
+| Windows x64 · preview | [Setup EXE](https://github.com/controlLogix/halo-notch/releases/latest/download/Halo-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/controlLogix/halo-notch/releases/latest/download/Halo-Windows-x64.zip) | Run Setup for a per-user install, or extract the whole ZIP and launch Halo.exe |
 | Linux x64 · preview | [Linux tar.gz](https://github.com/controlLogix/halo-notch/releases/latest/download/Halo-Linux-x64.tar.gz) | Extract and launch `./Halo-linux-x64/Halo` as a regular user |
 
 [Release notes and checksums](https://github.com/controlLogix/halo-notch/releases/latest) · [Windows and Linux guide](Desktop/README.md) · [Build locally](#build-from-source)

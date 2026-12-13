@@ -9,10 +9,11 @@ This privacy update follows the Ribbon desktop launch. All five tabs run indepen
 | Download | Installation |
 | --- | --- |
 | Halo-macOS-universal.zip | macOS 14+ on Apple silicon or Intel. Extract and move Halo.app to Applications. Ad-hoc signed, without Apple notarization. |
+| Halo-Windows-x64-Setup.exe | Run the unsigned per-user installer on Windows x64. Launch Halo from Start. Use Windows Settings → Apps to uninstall. |
 | Halo-Windows-x64.zip | Extract the complete folder on Windows x64 and open Halo.exe. The executable is unsigned. |
 | Halo-Linux-x64.tar.gz | Extract on a modern x64 Linux desktop with GTK 3 and start ./Halo-linux-x64/Halo as a regular user. A working Chromium sandbox is required. |
 
-Check each archive against SHA256SUMS. On macOS and Windows, operating system policies may block unverified apps. A managed device may need administrator approval.
+Check each download against SHA256SUMS or the separate .sha256 file beside the installer. On macOS and Windows, operating system policies may block unverified apps. A managed device may need administrator approval.
 
 ### First run
 
